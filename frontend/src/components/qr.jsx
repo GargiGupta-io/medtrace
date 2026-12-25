@@ -36,6 +36,23 @@ export function BatchQr({ batchId, drugName, size = 200 }) {
   );
 }
 
+// Any link as a QR code, with a download for printing.
+export function LinkQr({ url, filename, size = 200, alt }) {
+  const [src, setSrc] = useState(null);
+  useEffect(() => {
+    QRCode.toDataURL(url, { width: size * 2, margin: 1, color: { dark: "#0f172a", light: "#ffffff" } }).then(setSrc);
+  }, [url, size]);
+  if (!src) return null;
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <img src={src} width={size} height={size} alt={alt} className="rounded border border-slate-200" />
+      <a className="text-xs text-teal-700 underline" href={src} download={filename}>
+        Download for printing
+      </a>
+    </div>
+  );
+}
+
 export function QrModal({ batch, onClose }) {
   return (
     <Modal title={`QR code · batch #${batch.id} · ${batch.drugName}`} onClose={onClose}>
