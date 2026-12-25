@@ -82,6 +82,17 @@ async function pendingRecipients(supply, ids) {
   }
 }
 
+// Each batch's pack codes, if it has any: { root, count, used, listCid } or
+// null. Read on its own for the same reason as pendingRecipients.
+async function serialSets(inventory, ids) {
+  try {
+    const sets = await readMany(ids.map((id) => [inventory, "getSerials", id]));
+    return sets.map((s) => (/^0x0+$/.test(s.root) ? null : { root: s.root, count: s.count, used: s.used, listCid: s.listCid }));
+  } catch {
+    return ids.map(() => null);
+  }
+}
+
 // Runs `reads(id)` for every id in one batched round of reads, and hands each
 // id its results in the same order.
 async function readPerId(ids, reads) {
@@ -113,10 +124,10 @@ export function useManufacturerLedger(wallet) {
       [inventory, "isRecalled", id],
       [inventory, "getAffectedHolders", id],
     ]);
-    const pendingTo = await pendingRecipients(supply, ids);
+    const [pendingTo, sets] = await Promise.all([pendingRecipients(supply, ids), serialSets(inventory, ids)]);
     const batches = ids.map((id, i) => {
       const [b, stock, recalled, holders] = rows[i];
-      return { id, ...batchFields(b), stock, recalled, holders: [...holders], pendingTo: pendingTo[i] };
+      return { id, ...batchFields(b), stock, recalled, holders: [...holders], pendingTo: pendingTo[i], serials: sets[i] };
     });
     batches.sort((a, b) => Number(b.id - a.id));
 
@@ -163,9 +174,10 @@ export function useHolderLedger(wallet) {
       [inventory, "isRecalled", id],
       [inventory, "getReorderThreshold", address, id],
     ]);
+    const sets = await serialSets(inventory, ids);
     const all = ids.map((id, i) => {
       const [b, stock, recalled, threshold] = rows[i];
-      return { id, ...batchFields(b), stock, recalled, threshold };
+      return { id, ...batchFields(b), stock, recalled, threshold, serials: sets[i] };
     });
     const holdings = all.filter((r) => r.stock > 0n).sort((a, b) => Number(a.expiryDate - b.expiryDate));
 
