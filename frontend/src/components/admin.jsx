@@ -8,7 +8,7 @@ import { MAX_NAME_BYTES, textProblem } from "../lib/validate.js";
 
 // The four roles the admin can hand out. ADMIN itself is never offered here:
 // new admins are invited (InviteAdmin) and must accept from their own wallet.
-export const ASSIGNABLE = [ROLES.MANUFACTURER, ROLES.DISTRIBUTOR, ROLES.PHARMACY, ROLES.REGULATOR];
+export const ASSIGNABLE = [ROLES.MANUFACTURER, ROLES.DISTRIBUTOR, ROLES.PHARMACY, ROLES.REGULATOR, ROLES.PRESCRIBER];
 
 export function RegisterParticipant({ registry, onDone }) {
   const blank = { address: "", name: "", licenceId: "", role: ROLES.MANUFACTURER };
