@@ -45,6 +45,7 @@ const MESSAGES = {
   InvalidSerialSet: () => "The pack-code set is incomplete: it needs a root, a pack count no bigger than the batch, and the IPFS list.",
   DispensingStarted: (a) => `Batch #${a[0]} has already been partly dispensed, so it can't be serialised any more.`,
   SerialsRequired: (a) => `Batch #${a[0]} has a code on every pack. Scan the packs you're handing over instead of typing a quantity.`,
+  SerialsInUse: (a) => `Some of batch #${a[0]}'s pack codes have already been used, so the codes can't be withdrawn.`,
   SerialsNotSet: (a) => `Batch #${a[0]} has no pack codes. Dispense it by quantity.`,
   LengthMismatch: () => "Each scanned pack needs its proof. Rescan and try again.",
   InvalidSerial: () => "That pack code isn't one of this batch's packs. The pack may be counterfeit, or from a different batch.",
