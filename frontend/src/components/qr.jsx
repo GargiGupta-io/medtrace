@@ -10,13 +10,14 @@ export function verifyUrl(batchId) {
   return `${window.location.origin}${window.location.pathname}#/verify/${batchId}`;
 }
 
-// Accepts what a scanned code may hold: one of our Verify links, or a bare
-// batch number. Anything else is not a MedTrace code.
-export function batchIdFromQr(text) {
+// Where a scanned code should open: a batch's Verify page ("#/verify/3"),
+// or one pack's ("#/verify/3/<secret>"). A bare batch number counts too.
+// Anything else is not a MedTrace code.
+export function verifyTargetFromQr(text) {
   const s = text.trim();
-  const link = s.match(/#\/verify\/(\d+)\s*$/);
-  if (link) return link[1];
-  return /^\d+$/.test(s) ? s : null;
+  const link = s.match(/#\/verify\/(\d+)(\/[0-9a-fA-F]{64})?\s*$/);
+  if (link) return `#/verify/${link[1]}${link[2] ?? ""}`;
+  return /^\d+$/.test(s) ? `#/verify/${s}` : null;
 }
 
 export function BatchQr({ batchId, drugName, size = 200 }) {
@@ -48,9 +49,21 @@ export function QrModal({ batch, onClose }) {
 
 // Reads QR codes from the camera. Browsers only allow camera access on
 // https pages (or localhost), which both GitHub Pages and IPFS gateways are.
-export function QrScanner({ onResult, onClose }) {
+//   parse(text) turns a code into a result, or null for a code it doesn't want.
+//   continuous keeps the camera running for several codes in a row (packs at
+//   the counter); the same code isn't reported twice in a row.
+export function QrScanner({
+  onResult,
+  onClose,
+  parse = verifyTargetFromQr,
+  continuous = false,
+  title = "Scan the QR code on the pack",
+  rejectMessage = "That QR code isn't a MedTrace code.",
+  children,
+}) {
   const video = useRef(null);
   const [error, setError] = useState(null);
+  const last = useRef(null);
 
   useEffect(() => {
     let stream, frame, stopped = false;
@@ -64,10 +77,16 @@ export function QrScanner({ onResult, onClose }) {
         canvas.height = v.videoHeight;
         ctx.drawImage(v, 0, 0);
         const code = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
-        if (code) {
-          const id = batchIdFromQr(code.data);
-          if (id) return onResult(id);
-          setError("That QR code isn't a MedTrace batch code.");
+        if (code && code.data !== last.current) {
+          last.current = code.data;
+          const value = parse(code.data);
+          if (value) {
+            setError(null);
+            onResult(value, code.data);
+            if (!continuous) return;
+          } else {
+            setError(rejectMessage);
+          }
         }
       }
       frame = requestAnimationFrame(tick);
@@ -88,15 +107,16 @@ export function QrScanner({ onResult, onClose }) {
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [onResult]);
+  }, [onResult, parse, continuous, rejectMessage]);
 
   return (
-    <Modal title="Scan the QR code on the pack" onClose={onClose}>
+    <Modal title={title} onClose={onClose}>
       <video ref={video} className="aspect-square w-full rounded-lg bg-slate-900 object-cover" muted playsInline />
       {error ? <p className="mt-3 text-sm text-rose-700">{error}</p> : <p className="mt-3 text-sm text-slate-600">Hold the code inside the frame.</p>}
+      {children}
       <div className="mt-4 flex justify-end">
         <Button variant="secondary" onClick={onClose}>
-          Cancel
+          {continuous ? "Done" : "Cancel"}
         </Button>
       </div>
     </Modal>
