@@ -645,4 +645,15 @@ describe("DrugRegistry", function () {
       await expect(registry.setInventoryManager(inv.address)).to.emit(registry, "InventoryManagerSet").withArgs(inv.address);
     });
   });
+
+  describe("v3: prescribers", function () {
+    it("onboards a prescriber like any other participant", async function () {
+      const { registry, stranger } = await loadFixture(deployFixture);
+      const PRESCRIBER = role("PRESCRIBER_ROLE");
+      await expect(registry.registerParticipant(stranger.address, "Dr. Rao", "MCI-12345", PRESCRIBER))
+        .to.emit(registry, "ParticipantRegistered")
+        .withArgs(stranger.address, PRESCRIBER, "Dr. Rao", "MCI-12345");
+      expect(await registry.hasRole(PRESCRIBER, stranger.address)).to.equal(true);
+    });
+  });
 });
