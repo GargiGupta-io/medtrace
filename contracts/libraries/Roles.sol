@@ -17,4 +17,7 @@ library Roles {
     bytes32 internal constant DISTRIBUTOR = keccak256("DISTRIBUTOR_ROLE");
     bytes32 internal constant PHARMACY = keccak256("PHARMACY_ROLE");
     bytes32 internal constant REGULATOR = keccak256("REGULATOR_ROLE");
+    /// @dev A doctor or other licensed prescriber (v3). Issues prescriptions;
+    ///      never holds or moves stock.
+    bytes32 internal constant PRESCRIBER = keccak256("PRESCRIBER_ROLE");
 }
