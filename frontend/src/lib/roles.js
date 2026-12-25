@@ -7,6 +7,7 @@ export const ROLES = {
   DISTRIBUTOR: id("DISTRIBUTOR_ROLE"),
   PHARMACY: id("PHARMACY_ROLE"),
   REGULATOR: id("REGULATOR_ROLE"),
+  PRESCRIBER: id("PRESCRIBER_ROLE"),
 };
 
 export const ROLE_LABEL = {
@@ -14,6 +15,7 @@ export const ROLE_LABEL = {
   [ROLES.DISTRIBUTOR]: "Distributor",
   [ROLES.PHARMACY]: "Pharmacy",
   [ROLES.REGULATOR]: "Regulator",
+  [ROLES.PRESCRIBER]: "Prescriber",
 };
 
 export const roleLabel = (hash) => ROLE_LABEL[hash] ?? "Unknown role";
