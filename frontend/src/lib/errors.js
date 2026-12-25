@@ -40,6 +40,15 @@ const MESSAGES = {
   TransferNotLapsed: () => "This consignment hasn't reached its 30-day limit yet. The recipient can still accept or reject it, or the sender can cancel it.",
   NotAuthorisedToForceReturn: () => "Only an admin or a regulator can recover stock from a revoked participant.",
   HolderStillActive: () => "That holder is still active, so their stock isn't stranded. They can ship it or send it back themselves.",
+  NotBatchManufacturer: () => "Only the batch's own manufacturer, while still active, can serialise it.",
+  SerialsAlreadySet: (a) => `Batch #${a[0]} already has its pack codes. They can only be set once.`,
+  InvalidSerialSet: () => "The pack-code set is incomplete: it needs a root, a pack count no bigger than the batch, and the IPFS list.",
+  DispensingStarted: (a) => `Batch #${a[0]} has already been partly dispensed, so it can't be serialised any more.`,
+  SerialsRequired: (a) => `Batch #${a[0]} has a code on every pack. Scan the packs you're handing over instead of typing a quantity.`,
+  SerialsNotSet: (a) => `Batch #${a[0]} has no pack codes. Dispense it by quantity.`,
+  LengthMismatch: () => "Each scanned pack needs its proof. Rescan and try again.",
+  InvalidSerial: () => "That pack code isn't one of this batch's packs. The pack may be counterfeit, or from a different batch.",
+  SerialAlreadyDispensed: (a) => `That pack code was already dispensed by ${short(a[2])} on ${new Date(Number(a[3]) * 1000).toLocaleDateString("en-IN")}. One of the two packs is a copy: set this one aside and report it.`,
   InvalidStatusTransition: () => "That status change isn't allowed. A recall is final and can't be undone.",
 };
 
