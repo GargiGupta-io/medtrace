@@ -47,12 +47,11 @@ export function forgetKey() {
 // Returns the file's CID. "public" matters: Pinata's v3 API stores files
 // privately by default, and a private file can't be opened from a gateway,
 // so the verification page couldn't show the certificate.
-export async function uploadCertificate(file, jwt) {
-  if (file.size > MAX_CERTIFICATE_BYTES) throw new Error("The certificate is over 10 MB.");
+async function upload(blob, filename, name, jwt) {
   const body = new FormData();
-  body.append("file", file, file.name);
+  body.append("file", blob, filename);
   body.append("network", "public");
-  body.append("name", `medtrace-certificate-${file.name}`);
+  body.append("name", name);
 
   let res;
   try {
@@ -66,4 +65,15 @@ export async function uploadCertificate(file, jwt) {
   const cid = json?.data?.cid;
   if (!cid) throw new Error("Pinata didn't return a CID.");
   return cid;
+}
+
+export async function uploadCertificate(file, jwt) {
+  if (file.size > MAX_CERTIFICATE_BYTES) throw new Error("The certificate is over 10 MB.");
+  return upload(file, file.name, `medtrace-certificate-${file.name}`, jwt);
+}
+
+// A batch's public pack-commitment list. Holds no secrets: only hashes.
+export async function uploadSerialList(batchId, commitments, jwt) {
+  const blob = new Blob([JSON.stringify({ batchId: batchId.toString(), commitments })], { type: "application/json" });
+  return upload(blob, `batch-${batchId}-packs.json`, `medtrace-batch-${batchId}-packs`, jwt);
 }
