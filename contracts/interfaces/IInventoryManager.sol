@@ -83,6 +83,7 @@ interface IInventoryManager {
     event QuarantineReleased(uint256 indexed batchId, address indexed releasedBy);
     event ReorderThresholdSet(uint256 indexed batchId, address indexed facility, uint256 threshold);
     event SerialsRegistered(uint256 indexed batchId, bytes32 root, uint64 count, string listCid);
+    event SerialsWithdrawn(uint256 indexed batchId);
     event SerialDispensed(uint256 indexed batchId, bytes32 indexed commitment, address indexed pharmacy);
     event StockDestroyed(uint256 indexed batchId, address indexed holder, uint256 quantity, string reason);
 
@@ -113,6 +114,7 @@ interface IInventoryManager {
     /// @dev A serialised batch can only be dispensed pack by pack, with codes.
     error SerialsRequired(uint256 batchId);
     error SerialsNotSet(uint256 batchId);
+    error SerialsInUse(uint256 batchId);
     error LengthMismatch();
     /// @dev The code isn't one of this batch's packs: forged, or another batch's.
     error InvalidSerial(uint256 batchId, bytes32 commitment);
@@ -148,6 +150,14 @@ interface IInventoryManager {
     ///      Reverts in order: NotBatchManufacturer, SerialsAlreadySet, InvalidSerialSet (zero root, zero count, count
     ///      above the batch quantity, or empty listCid), DispensingStarted.
     function registerSerials(uint256 batchId, bytes32 root, uint64 count, string calldata listCid) external;
+
+    /// @notice Take a batch's pack codes back, for when the code file was lost
+    ///         before printing. Its own active manufacturer only, and only while
+    ///         no code has been used: nothing burnt, nothing to clone.
+    /// @dev Reverts in order: NotBatchManufacturer, SerialsNotSet, SerialsInUse.
+    ///      Afterwards the batch dispenses by quantity again, and can be
+    ///      serialised afresh if nothing has been dispensed at all.
+    function withdrawSerials(uint256 batchId) external;
 
     /// @notice Dispense one pack per secret: the pharmacy scans each pack's code.
     /// @dev Same checks and order as dispenseDrug (quantity = secrets.length),
