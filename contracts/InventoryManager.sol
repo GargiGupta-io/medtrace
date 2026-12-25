@@ -224,6 +224,24 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         emit SerialsRegistered(batchId, root, count, listCid);
     }
 
+    function withdrawSerials(uint256 batchId) external override {
+        if (!_isOwnManufacturer(batchId)) {
+            revert NotBatchManufacturer(msg.sender);
+        }
+
+        SerialSet storage set = serials[batchId];
+        if (set.root == bytes32(0)) {
+            revert SerialsNotSet(batchId);
+        }
+
+        if (set.used != 0) {
+            revert SerialsInUse(batchId);
+        }
+
+        delete serials[batchId];
+        emit SerialsWithdrawn(batchId);
+    }
+
     function dispenseSerialised(
         uint256 batchId,
         bytes32[] calldata secrets,
