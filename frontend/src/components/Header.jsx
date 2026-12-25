@@ -6,6 +6,7 @@ import { Badge, Button } from "./ui.jsx";
 const LINKS = [
   { page: "app", href: "#/", label: "Dashboard" },
   { page: "verify", href: "#/verify", label: "Verify a medicine" },
+  { page: "recalls", href: "#/recalls", label: "Recalls" },
   { page: "dev", href: "#/dev", label: "Developer" },
 ];
 
