@@ -178,8 +178,10 @@ function WithdrawCodes({ batch, inventory, onClose, onDone }) {
   );
 }
 
-// The pharmacy counter: scan or paste each pack's code, then dispense them in one go.
-export function PackDispenseModal({ batch, inventory, onClose, onDone }) {
+// The pharmacy counter: scan or paste each pack's code, then dispense them in
+// one go. With `prescription` ({ rxId, secret, remaining }), the packs are
+// dispensed against that prescription and can't exceed what's left on it.
+export function PackDispenseModal({ batch, inventory, prescription, onClose, onDone }) {
   const [tree, setTree] = useState({ loading: true });
   const [packs, setPacks] = useState([]); // { secret, commitment, problem? }
   const [scanning, setScanning] = useState(false);
@@ -222,19 +224,24 @@ export function PackDispenseModal({ batch, inventory, onClose, onDone }) {
 
   const good = packs.filter((p) => !p.problem);
   const overStock = BigInt(good.length) > batch.stock;
-  const dispense = () =>
+  const overRx = prescription && BigInt(good.length) > prescription.remaining;
+  const dispense = () => {
+    const secrets = good.map((p) => p.secret);
+    const proofs = good.map((p) => tree.tree.proof(p.commitment));
     tx.run(`Dispense ${good.length} pack${good.length === 1 ? "" : "s"}`, () =>
-      inventory.dispenseSerialised(
-        batch.id,
-        good.map((p) => p.secret),
-        good.map((p) => tree.tree.proof(p.commitment))
-      )
+      prescription
+        ? inventory.dispenseSerialisedPrescribed(batch.id, secrets, proofs, prescription.rxId, prescription.secret)
+        : inventory.dispenseSerialised(batch.id, secrets, proofs)
     );
+  };
 
   return (
     <Modal title={`Dispense by pack · ${batch.drugName}`} onClose={onClose}>
       <div className="space-y-4 text-sm">
-        <p className="text-slate-600">Batch #{batch.id.toString()} has a code on every pack. Scan each pack you're handing over. {units(batch.stock)} on your shelf.</p>
+        <p className="text-slate-600">
+          Batch #{batch.id.toString()} has a code on every pack. Scan each pack you're handing over. {units(batch.stock)} on your shelf.
+          {prescription && ` Filling prescription #${prescription.rxId}: ${units(prescription.remaining)} units left on it.`}
+        </p>
         {tree.loading && <p className="text-slate-500">Loading this batch's pack list…</p>}
         {tree.error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-rose-800">{tree.error}</p>}
 
@@ -278,12 +285,13 @@ export function PackDispenseModal({ batch, inventory, onClose, onDone }) {
               </ul>
             )}
             {overStock && <p className="text-rose-700">That's more packs than you hold.</p>}
+            {overRx && <p className="text-rose-700">The prescription has only {units(prescription.remaining)} units left.</p>}
 
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={onClose}>
                 Close
               </Button>
-              <Button disabled={tx.busy || good.length === 0 || overStock} onClick={dispense}>
+              <Button disabled={tx.busy || good.length === 0 || overStock || overRx} onClick={dispense}>
                 {tx.busy ? "Dispensing…" : `Dispense ${good.length} pack${good.length === 1 ? "" : "s"}`}
               </Button>
             </div>
