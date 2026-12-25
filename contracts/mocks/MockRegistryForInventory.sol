@@ -16,6 +16,8 @@ contract MockRegistryForInventory {
 
     function setRole(bytes32 role, address account) external { roles[role][account] = true; }
 
+    function unsetRole(bytes32 role, address account) external { roles[role][account] = false; }
+
     function setBatch(uint256 batchId, address manufacturer, uint64 expiryDate) external {
         batches[batchId].batchId = batchId;
         batches[batchId].manufacturer = manufacturer;
