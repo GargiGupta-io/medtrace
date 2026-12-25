@@ -334,4 +334,41 @@ describe("Integration: full batch lifecycle", function () {
       expect(p.dispensed).to.equal(4);
     });
   });
+
+  describe("v3: prescriptions", function () {
+    async function withDoctor() {
+      const f = await system();
+      const [, , , , , , , doctor] = await ethers.getSigners();
+      const rx = await ethers.deployContract("Prescriptions", [await f.registry.getAddress()]);
+      await rx.setInventoryManager(await f.inventory.getAddress());
+      await f.inventory.setPrescriptions(await rx.getAddress());
+      await f.registry.registerParticipant(doctor.address, "Dr. Rao", "MCI-1", role("PRESCRIBER_ROLE"));
+      return { ...f, rx, doctor };
+    }
+
+    it("prescribed, filled from one batch, then that batch is recalled: the patient's receipt shows it", async function () {
+      const { supply, inventory, rx, mfg, dist1, pharm, reg, doctor } = await loadFixture(withDoctor);
+      await inventory.connect(mfg).setPrescriptionOnly(1);
+      await hop(supply, mfg, dist1, 500);
+      await hop(supply, dist1, pharm, 100);
+
+      const secret = ethers.hexlify(ethers.randomBytes(32));
+      await rx.connect(doctor).issuePrescription("Paracetamol 500mg", 20, (await time.latest()) + 14 * DAY, ethers.keccak256(secret));
+      await expect(inventory.connect(pharm).dispenseDrug(1, 20)).to.be.revertedWithCustomError(inventory, "PrescriptionRequired");
+      await inventory.connect(pharm).dispensePrescribed(1, 20, 1, secret);
+
+      await inventory.connect(reg).flagRecall(1, "Impurity found");
+      // What the patient's page does with only the prescription code:
+      const fills = [...(await rx.getFills(1))];
+      const affected = [];
+      for (const f of fills) if (await inventory.isRecalled(f.batchId)) affected.push(f.batchId);
+      expect(affected).to.deep.equal([1n]);
+      expect((await rx.getPrescription(1)).dispensed).to.equal(20n);
+    });
+
+    it("a prescriber can't hold or receive stock", async function () {
+      const { supply, mfg, doctor } = await loadFixture(withDoctor);
+      await expect(supply.connect(mfg).transferCustody(1, doctor.address, 10, "route")).to.be.revertedWithCustomError(supply, "InvalidRoute");
+    });
+  });
 });
