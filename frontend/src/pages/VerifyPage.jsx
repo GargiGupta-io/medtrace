@@ -6,11 +6,12 @@ import { daysUntil, toDate, units } from "../lib/format.js";
 import { IPFS_GATEWAY } from "../lib/ipfs.js";
 import { Button, Card, inputClass } from "../components/ui.jsx";
 import { BatchQr, QrScanner } from "../components/qr.jsx";
+import { commitmentOf, loadSerialList } from "../lib/serials.js";
 
 // Anyone can check a medicine here: no wallet, no account. A batch that a
 // licensed manufacturer never registered has no on-chain identity, so it
 // fails this check. That is outcome 4 of the synopsis.
-export default function VerifyPage({ batchId }) {
+export default function VerifyPage({ batchId, pack }) {
   const [input, setInput] = useState(batchId ?? "");
   const [result, setResult] = useState(null);
   const [scanning, setScanning] = useState(false);
@@ -21,11 +22,11 @@ export default function VerifyPage({ batchId }) {
     if (!batchId || !deployment) return setResult(null);
     let live = true;
     setResult({ loading: true });
-    verify(deployment, batchId)
+    verify(deployment, batchId, pack)
       .then((r) => live && setResult(r))
       .catch(() => live && setResult({ error: "Couldn't reach the network. Try again in a moment." }));
     return () => { live = false; };
-  }, [batchId, deployment]);
+  }, [batchId, pack, deployment]);
 
   const submit = (e) => {
     e.preventDefault();
@@ -34,9 +35,9 @@ export default function VerifyPage({ batchId }) {
     else setResult({ invalid: true });
   };
 
-  const onScan = useCallback((id) => {
+  const onScan = useCallback((target) => {
     setScanning(false);
-    window.location.hash = `#/verify/${id}`;
+    window.location.hash = target;
   }, []);
 
   return (
@@ -60,6 +61,7 @@ export default function VerifyPage({ batchId }) {
       {result?.loading && <p className="text-sm text-slate-500">Checking the ledger…</p>}
       {result?.error && <p className="text-sm text-rose-700">{result.error}</p>}
       {result?.notFound && <Verdict tone="red" title="Not recognised" text={`No licensed manufacturer ever registered batch #${batchId}. This pack may be counterfeit. Do not use it, and report it to the pharmacy or the drug regulator.`} />}
+      {result?.pack && <PackVerdict pack={result.pack} nameOf={result.nameOf} />}
       {result?.batch && <BatchReport r={result} />}
 
       <p className="text-xs text-slate-500">
@@ -69,7 +71,28 @@ export default function VerifyPage({ batchId }) {
   );
 }
 
-async function verify(deployment, batchId) {
+// One pack's code: is it one of this batch's packs, and has it been dispensed?
+async function checkPack(inventory, batchId, secret) {
+  const commitment = commitmentOf(secret);
+  let set;
+  try {
+    set = await inventory.getSerials(batchId);
+  } catch {
+    return { status: "unsupported" };
+  }
+  if (/^0x0+$/.test(set.root)) return { status: "noSerials" };
+  let tree;
+  try {
+    tree = await loadSerialList(BigInt(batchId), set);
+  } catch (e) {
+    return { status: "listError", message: e.message };
+  }
+  if (!tree.has(commitment)) return { status: "unknown" };
+  const use = await inventory.getSerialUse(batchId, commitment);
+  return /^0x0+$/.test(use.pharmacy) ? { status: "unused" } : { status: "used", pharmacy: use.pharmacy, timestamp: use.timestamp };
+}
+
+async function verify(deployment, batchId, pack) {
   const provider = readProvider();
   const { registry, supply, inventory } = getContracts(deployment, provider);
   const from = deployment.deployedBlock ?? 0;
@@ -97,7 +120,24 @@ async function verify(deployment, batchId) {
     recall = { reason: ev.args.reason, by: ev.args.issuedBy, timestamp: (await provider.getBlock(ev.blockNumber)).timestamp };
   }
   const hold = holds.length ? { reason: holds.at(-1).args.reason, by: holds.at(-1).args.issuedBy } : null;
-  return { batch, participants, trail: [...trail], recalled, recall, quarantined, hold, nameOf: makeNameOf(participants, deployment.contracts.SupplyChain) };
+  const packResult = pack ? await checkPack(inventory, batchId, pack) : null;
+  return { pack: packResult, batch, participants, trail: [...trail], recalled, recall, quarantined, hold, nameOf: makeNameOf(participants, deployment.contracts.SupplyChain) };
+}
+
+function PackVerdict({ pack, nameOf }) {
+  const v = {
+    unused: ["green", "Genuine pack, not yet dispensed", "This exact pack is one the manufacturer made, and nobody has dispensed it yet. Your pharmacist scans it when handing it over, so if you've just been given it and it still says this, ask them to scan it."],
+    used: [
+      "amber",
+      "This pack's code has already been used",
+      `It was dispensed by ${nameOf(pack.pharmacy ?? "")} on ${pack.timestamp ? toDate(pack.timestamp) : "an earlier date"}. If that's where and when you got it, this is your pack and it's genuine. If not, it's a copy of a genuine pack's code: don't use it, and report it to the pharmacy or the drug regulator.`,
+    ],
+    unknown: ["red", "Not one of this batch's packs", "The batch is real, but this pack's code was never issued for it. The pack is very likely counterfeit. Don't use it, and report it to the pharmacy or the drug regulator."],
+    noSerials: ["red", "This batch doesn't use pack codes", "The manufacturer never issued per-pack codes for this batch, so a pack code for it can't be genuine. Don't use the pack, and report it."],
+    listError: ["amber", "Couldn't check this pack", pack.message],
+    unsupported: ["amber", "Pack codes aren't supported here", "This deployment predates per-pack codes. The batch check below still applies."],
+  }[pack.status];
+  return <Verdict tone={v[0]} title={v[1]} text={v[2]} />;
 }
 
 function Verdict({ tone, title, text }) {
