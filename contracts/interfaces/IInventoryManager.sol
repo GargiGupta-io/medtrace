@@ -47,6 +47,28 @@ interface IInventoryManager {
         uint256 outstanding;
     }
 
+    /// @dev Per-pack serials for one batch (anti-clone).
+    ///      Each pack carries a random secret `s` in its QR code. Only its
+    ///      commitment c = keccak256(abi.encodePacked(s)) is ever published:
+    ///      the full list of commitments sits on IPFS at `listCid`, and the
+    ///      chain stores the Merkle root over leaves
+    ///      keccak256(bytes.concat(keccak256(abi.encode(batchId, c)))),
+    ///      sorted-pair hashing as in OpenZeppelin's MerkleProof.
+    ///      Dispensing reveals `s`, proving the pharmacy holds the real pack,
+    ///      and burns c, so a copy of that code is caught on its next scan.
+    struct SerialSet {
+        bytes32 root;
+        uint64 count; // packs serialised; at most the batch quantity
+        uint64 used; // packs dispensed by serial so far
+        string listCid;
+    }
+
+    /// @dev When and where one serial was dispensed. pharmacy == 0: unused.
+    struct SerialUse {
+        address pharmacy;
+        uint64 timestamp;
+    }
+
     // ----------------------------------------------------------------- events
 
     event StockUpdated(uint256 indexed batchId, address indexed from, address indexed to, uint256 quantity);
@@ -60,6 +82,8 @@ interface IInventoryManager {
     event BatchQuarantined(uint256 indexed batchId, address indexed issuedBy, string reason);
     event QuarantineReleased(uint256 indexed batchId, address indexed releasedBy);
     event ReorderThresholdSet(uint256 indexed batchId, address indexed facility, uint256 threshold);
+    event SerialsRegistered(uint256 indexed batchId, bytes32 root, uint64 count, string listCid);
+    event SerialDispensed(uint256 indexed batchId, bytes32 indexed commitment, address indexed pharmacy);
     event StockDestroyed(uint256 indexed batchId, address indexed holder, uint256 quantity, string reason);
 
     // ----------------------------------------------------------------- errors
@@ -82,6 +106,18 @@ interface IInventoryManager {
     error NotAuthorisedToQuarantine(address caller);
     /// @dev Stock can be destroyed only once its batch is recalled or expired.
     error StockNotDisposable(uint256 batchId);
+    error NotBatchManufacturer(address caller);
+    error SerialsAlreadySet(uint256 batchId);
+    error InvalidSerialSet(uint256 batchId);
+    error DispensingStarted(uint256 batchId);
+    /// @dev A serialised batch can only be dispensed pack by pack, with codes.
+    error SerialsRequired(uint256 batchId);
+    error SerialsNotSet(uint256 batchId);
+    error LengthMismatch();
+    /// @dev The code isn't one of this batch's packs: forged, or another batch's.
+    error InvalidSerial(uint256 batchId, bytes32 commitment);
+    /// @dev The code was used before. One of the two packs is a copy.
+    error SerialAlreadyDispensed(uint256 batchId, bytes32 commitment, address pharmacy, uint64 timestamp);
     /// @dev The network is paused (DrugRegistry.paused()). Recall, quarantine
     ///      and destruction still work; dispensing doesn't.
     error Paused();
@@ -101,10 +137,24 @@ interface IInventoryManager {
 
     /// @notice Dispense units to a patient. PHARMACY role only.
     /// @dev Reverts in order: Paused, NotPharmacy, ZeroQuantity, BatchIsRecalled,
-    ///      BatchIsQuarantined, BatchIsExpired, InsufficientStock.
+    ///      BatchIsQuarantined, BatchIsExpired, SerialsRequired, InsufficientStock.
     ///      Then debit, append a DispenseRecord, emit DrugDispensed (and
     ///      LowStockAlert / ExpiryWarning where they apply).
     function dispenseDrug(uint256 batchId, uint256 quantity) external;
+
+    /// @notice Register per-pack serials for a batch. Its own active manufacturer only, once.
+    /// @dev Must happen before any unit is dispensed, so every dispense of a
+    ///      serialised batch is accounted for by serial.
+    ///      Reverts in order: NotBatchManufacturer, SerialsAlreadySet, InvalidSerialSet (zero root, zero count, count
+    ///      above the batch quantity, or empty listCid), DispensingStarted.
+    function registerSerials(uint256 batchId, bytes32 root, uint64 count, string calldata listCid) external;
+
+    /// @notice Dispense one pack per secret: the pharmacy scans each pack's code.
+    /// @dev Same checks and order as dispenseDrug (quantity = secrets.length),
+    ///      then LengthMismatch, SerialsNotSet, and per pack InvalidSerial or
+    ///      SerialAlreadyDispensed, then InsufficientStock.
+    ///      Emits SerialDispensed per pack, then DrugDispensed for the total.
+    function dispenseSerialised(uint256 batchId, bytes32[] calldata secrets, bytes32[][] calldata proofs) external;
 
     /// @notice Freeze a batch across the whole network.
     /// @dev Caller must be the batch's original manufacturer AND still hold
@@ -181,4 +231,10 @@ interface IInventoryManager {
     function getRecallProgress(uint256 batchId) external view returns (RecallProgress memory);
 
     function getReorderThreshold(address facility, uint256 batchId) external view returns (uint256);
+
+    /// @notice A batch's serial set; root == 0 when it isn't serialised.
+    function getSerials(uint256 batchId) external view returns (SerialSet memory);
+
+    /// @notice Whether a pack's code has been used, and where. For the public verify page.
+    function getSerialUse(uint256 batchId, bytes32 commitment) external view returns (SerialUse memory);
 }
