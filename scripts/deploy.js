@@ -42,9 +42,16 @@ async function main() {
   console.log(`InventoryManager  ${inventoryAddr}`);
 
   // 4. Close the loop.
+  const prescriptions = await ethers.deployContract("Prescriptions", [registryAddr]);
+  await prescriptions.waitForDeployment();
+  const prescriptionsAddr = await prescriptions.getAddress();
+  console.log(`Prescriptions     ${prescriptionsAddr}`);
+
   await (await registry.setSupplyChain(supplyChainAddr)).wait();
   await (await registry.setInventoryManager(inventoryAddr)).wait();
   await (await supplyChain.setInventoryManager(inventoryAddr)).wait();
+  await (await prescriptions.setInventoryManager(inventoryAddr)).wait();
+  await (await inventory.setPrescriptions(prescriptionsAddr)).wait();
   console.log("\nWired.");
 
   // 5. Manifest for the frontend.
@@ -60,6 +67,7 @@ async function main() {
       DrugRegistry: registryAddr,
       SupplyChain: supplyChainAddr,
       InventoryManager: inventoryAddr,
+      Prescriptions: prescriptionsAddr,
     },
   };
   const out = path.join(__dirname, "..", "deployments", `${network.name}.json`);
@@ -72,6 +80,7 @@ async function main() {
     console.log(`  npx hardhat verify --network sepolia ${registryAddr} ${deployer.address}`);
     console.log(`  npx hardhat verify --network sepolia ${supplyChainAddr} ${registryAddr}`);
     console.log(`  npx hardhat verify --network sepolia ${inventoryAddr} ${registryAddr} ${supplyChainAddr}`);
+    console.log(`  npx hardhat verify --network sepolia ${prescriptionsAddr} ${registryAddr}`);
   }
 }
 
