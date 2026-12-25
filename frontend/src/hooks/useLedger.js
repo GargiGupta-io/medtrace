@@ -134,10 +134,10 @@ export function useManufacturerLedger(wallet) {
       [inventory, "isRecalled", id],
       [inventory, "getAffectedHolders", id],
     ]);
-    const [pendingTo, sets] = await Promise.all([pendingRecipients(supply, ids), serialSets(inventory, ids)]);
+    const [pendingTo, sets, rxOnly] = await Promise.all([pendingRecipients(supply, ids), serialSets(inventory, ids), prescriptionOnlyFlags(inventory, ids)]);
     const batches = ids.map((id, i) => {
       const [b, stock, recalled, holders] = rows[i];
-      return { id, ...batchFields(b), stock, recalled, holders: [...holders], pendingTo: pendingTo[i], serials: sets[i] };
+      return { id, ...batchFields(b), stock, recalled, holders: [...holders], pendingTo: pendingTo[i], serials: sets[i], rxOnly: rxOnly[i] };
     });
     batches.sort((a, b) => Number(b.id - a.id));
 
