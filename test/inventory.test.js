@@ -738,6 +738,35 @@ describe("InventoryManager", function () {
       });
     });
 
+    describe("withdrawSerials", function () {
+      it("takes unused codes back, and the batch dispenses by quantity again", async function () {
+        const { inv, mfg, pharm } = await loadFixture(withSerials);
+        await expect(inv.connect(mfg).withdrawSerials(1)).to.emit(inv, "SerialsWithdrawn").withArgs(1);
+        expect((await inv.getSerials(1)).root).to.equal(ethers.ZeroHash);
+        await inv.connect(pharm).dispenseDrug(1, 2);
+        expect(await inv.getFacilityStock(pharm.address, 1)).to.equal(98n);
+      });
+
+      it("a fresh set can be registered if nothing was dispensed", async function () {
+        const { inv, mfg } = await loadFixture(withSerials);
+        await inv.connect(mfg).withdrawSerials(1);
+        const again = makeSerials(1, 20);
+        await expect(inv.connect(mfg).registerSerials(1, again.root, 20, CID)).to.emit(inv, "SerialsRegistered");
+      });
+
+      it("reverts in order: not its manufacturer, no codes, codes already used", async function () {
+        // Loading a fixture rolls the chain back, so the unserialised case goes first.
+        const plain = await loadFixture(deployFixture);
+        await expect(plain.inv.connect(plain.mfg).withdrawSerials(1)).to.be.revertedWithCustomError(plain.inv, "SerialsNotSet").withArgs(1);
+
+        const { inv, mfg, pharm, stranger, packs } = await loadFixture(withSerials);
+        await expect(inv.connect(stranger).withdrawSerials(1)).to.be.revertedWithCustomError(inv, "NotBatchManufacturer");
+
+        await inv.connect(pharm).dispenseSerialised(1, [packs.secrets[0]], [packs.proofs[0]]);
+        await expect(inv.connect(mfg).withdrawSerials(1)).to.be.revertedWithCustomError(inv, "SerialsInUse").withArgs(1);
+      });
+    });
+
     describe("dispenseSerialised", function () {
       it("dispenses one pack per scanned code and burns each code", async function () {
         const { inv, pharm, packs } = await loadFixture(withSerials);
