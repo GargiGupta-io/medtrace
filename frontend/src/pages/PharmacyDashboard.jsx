@@ -6,6 +6,7 @@ import { Button, Card, Stat } from "../components/ui.jsx";
 import { ReturnModal, WriteOffModal } from "../components/safety.jsx";
 import { IncomingConsignments, StockTable, TrailModal } from "../components/batch.jsx";
 import { DispenseModal, ReorderModal } from "../components/pharmacy.jsx";
+import { PackDispenseModal } from "../components/packs.jsx";
 
 // The last stop: medicine leaves the ledger here, into a patient's hands.
 // The contract refuses to dispense anything expired or recalled.
@@ -130,7 +131,12 @@ export default function PharmacyDashboard({ wallet, profile }) {
         )}
       </Card>
 
-      {dispensing && <DispenseModal batch={dispensing} inventory={wallet.contracts.inventory} onClose={() => setDispensing(null)} onDone={ledger.reload} />}
+      {dispensing &&
+        (dispensing.serials ? (
+          <PackDispenseModal batch={dispensing} inventory={wallet.contracts.inventory} onClose={() => setDispensing(null)} onDone={ledger.reload} />
+        ) : (
+          <DispenseModal batch={dispensing} inventory={wallet.contracts.inventory} onClose={() => setDispensing(null)} onDone={ledger.reload} />
+        ))}
       {reorder && <ReorderModal batch={reorder} inventory={wallet.contracts.inventory} onClose={() => setReorder(null)} onDone={ledger.reload} />}
       {tracing && <TrailModal batch={tracing} supply={wallet.contracts.supply} nameOf={nameOf} onClose={() => setTracing(null)} />}
       {returning && <ReturnModal batch={returning} supply={wallet.contracts.supply} nameOf={nameOf} onClose={() => setReturning(null)} onDone={ledger.reload} />}
