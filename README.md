@@ -130,6 +130,17 @@ These tighten the design in synopsis §7. The interfaces are the final word.
 7. **Allowed routes.** Manufacturer to distributor or pharmacy; distributor
    to distributor or pharmacy. Pharmacies dispense, never send. Regulators
    never hold stock.
+8. **Per-pack codes stop cloned QR codes (v3).** A batch-level QR code can
+   be copied onto any number of fake packs. A manufacturer can instead give
+   every pack its own random secret. Only fingerprints of the secrets go
+   public: the list is on IPFS, and the chain holds its Merkle root. A
+   pharmacy scans each pack as it dispenses it, which reveals the secret,
+   proves it holds the real pack, and uses the code up. A copy of that code
+   then shows "already dispensed at X on date" on the verify page, and can't
+   be dispensed again. Before its first sale, a copied code is
+   indistinguishable from the real one; printing codes under a scratch panel
+   or inside the seal narrows that window. Unused codes can be withdrawn if
+   the code file is lost before printing.
 
 ---
 
