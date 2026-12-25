@@ -250,6 +250,17 @@
         "type": "uint256"
       }
     ],
+    "name": "SerialsInUse",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "batchId",
+        "type": "uint256"
+      }
+    ],
     "name": "SerialsNotSet",
     "type": "error"
   },
@@ -508,6 +519,19 @@
       }
     ],
     "name": "SerialsRegistered",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "batchId",
+        "type": "uint256"
+      }
+    ],
+    "name": "SerialsWithdrawn",
     "type": "event"
   },
   {
@@ -1187,6 +1211,19 @@
       }
     ],
     "name": "updateStock",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "batchId",
+        "type": "uint256"
+      }
+    ],
+    "name": "withdrawSerials",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
