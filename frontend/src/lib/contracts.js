@@ -2,8 +2,9 @@ import { Contract, Interface } from "ethers";
 import IDrugRegistry from "../abi/IDrugRegistry.json";
 import ISupplyChain from "../abi/ISupplyChain.json";
 import IInventoryManager from "../abi/IInventoryManager.json";
+import IPrescriptions from "../abi/IPrescriptions.json";
 
-export const ABIS = { IDrugRegistry, ISupplyChain, IInventoryManager };
+export const ABIS = { IDrugRegistry, ISupplyChain, IInventoryManager, IPrescriptions };
 
 // One contract object per contract, talking through the interface ABIs.
 export function getContracts(deployment, runner) {
@@ -12,15 +13,19 @@ export function getContracts(deployment, runner) {
     registry: new Contract(c.DrugRegistry, IDrugRegistry, runner),
     supply: new Contract(c.SupplyChain, ISupplyChain, runner),
     inventory: new Contract(c.InventoryManager, IInventoryManager, runner),
+    // Deployments from before prescriptions (v3) have none.
+    prescriptions: c.Prescriptions ? new Contract(c.Prescriptions, IPrescriptions, runner) : null,
   };
 }
 
-// Every custom error across all three contracts. A revert raised inside one
+// Every custom error across all the contracts. A revert raised inside one
 // contract can surface through a call to another, so decode against all.
 export const allErrors = new Interface([
   ...IDrugRegistry.filter((x) => x.type === "error"),
   ...ISupplyChain.filter((x) => x.type === "error"),
   ...IInventoryManager.filter((x) => x.type === "error"),
+  // Errors with the same name and arguments are the same selector; skip repeats.
+  ...IPrescriptions.filter((x) => x.type === "error" && !IInventoryManager.some((y) => y.type === "error" && y.name === x.name)),
 ]);
 
 // Blocks this deep are treated as final and cached for good. Anything newer
