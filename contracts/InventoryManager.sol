@@ -5,6 +5,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 import {MerkleProof} from "@openzeppelin/contracts/utils/cryptography/MerkleProof.sol";
 import {IInventoryManager} from "./interfaces/IInventoryManager.sol";
 import {IDrugRegistry} from "./interfaces/IDrugRegistry.sol";
+import {IPrescriptions} from "./interfaces/IPrescriptions.sol";
 import {Roles} from "./libraries/Roles.sol";
 
 contract InventoryManager is IInventoryManager, ReentrancyGuard {
@@ -32,6 +33,10 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
     mapping(uint256 => SerialSet) private serials;
     /// @dev batchId => commitment => where and when it was dispensed.
     mapping(uint256 => mapping(bytes32 => SerialUse)) private serialUse;
+
+    /// @notice The Prescriptions contract. Set once after deployment.
+    IPrescriptions public prescriptions;
+    mapping(uint256 => bool) private prescriptionOnly;
 
     /// @dev Both addresses are immutable, so a mistake here can only be fixed
     ///      by redeploying; catch the obvious one now.
@@ -190,7 +195,73 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
             revert SerialsRequired(batchId);
         }
 
+        if (prescriptionOnly[batchId]) {
+            revert PrescriptionRequired(batchId);
+        }
+
         _recordDispense(batchId, quantity);
+    }
+
+    function dispensePrescribed(
+        uint256 batchId,
+        uint256 quantity,
+        uint256 rxId,
+        bytes32 claimSecret
+    ) external override nonReentrant {
+        _checkDispensable(batchId, quantity);
+
+        if (serials[batchId].root != bytes32(0)) {
+            revert SerialsRequired(batchId);
+        }
+
+        IPrescriptions rx = _prescriptionsOrRevert();
+        _recordDispense(batchId, quantity);
+
+        // Interaction last. Any prescription rule it breaks undoes the dispense.
+        rx.recordFill(rxId, claimSecret, batchId, quantity, msg.sender);
+    }
+
+    function setPrescriptionOnly(uint256 batchId) external override {
+        if (!_isOwnManufacturer(batchId)) {
+            revert NotBatchManufacturer(msg.sender);
+        }
+
+        if (prescriptionOnly[batchId]) {
+            revert AlreadyPrescriptionOnly(batchId);
+        }
+
+        prescriptionOnly[batchId] = true;
+        emit PrescriptionOnlySet(batchId);
+    }
+
+    function setPrescriptions(address prescriptions_) external override {
+        if (!registry.hasRole(Roles.ADMIN, msg.sender)) {
+            revert NotAdmin(msg.sender);
+        }
+
+        if (prescriptions_ == address(0)) {
+            revert ZeroAddress();
+        }
+
+        if (address(prescriptions) != address(0)) {
+            revert AddressAlreadySet();
+        }
+
+        prescriptions = IPrescriptions(prescriptions_);
+        emit PrescriptionsSet(prescriptions_);
+    }
+
+    function isPrescriptionOnly(
+        uint256 batchId
+    ) external view override returns (bool) {
+        return prescriptionOnly[batchId];
+    }
+
+    function _prescriptionsOrRevert() private view returns (IPrescriptions rx) {
+        rx = prescriptions;
+        if (address(rx) == address(0)) {
+            revert PrescriptionsNotSet();
+        }
     }
 
     function registerSerials(
@@ -247,16 +318,52 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         bytes32[] calldata secrets,
         bytes32[][] calldata proofs
     ) external override nonReentrant {
+        _checkSerialised(batchId, secrets, proofs);
+
+        if (prescriptionOnly[batchId]) {
+            revert PrescriptionRequired(batchId);
+        }
+
+        _dispenseSerials(batchId, secrets, proofs);
+    }
+
+    function dispenseSerialisedPrescribed(
+        uint256 batchId,
+        bytes32[] calldata secrets,
+        bytes32[][] calldata proofs,
+        uint256 rxId,
+        bytes32 claimSecret
+    ) external override nonReentrant {
+        _checkSerialised(batchId, secrets, proofs);
+        IPrescriptions rx = _prescriptionsOrRevert();
+        _dispenseSerials(batchId, secrets, proofs);
+
+        rx.recordFill(rxId, claimSecret, batchId, secrets.length, msg.sender);
+    }
+
+    function _checkSerialised(
+        uint256 batchId,
+        bytes32[] calldata secrets,
+        bytes32[][] calldata proofs
+    ) private view {
         _checkDispensable(batchId, secrets.length);
 
         if (proofs.length != secrets.length) {
             revert LengthMismatch();
         }
 
-        SerialSet storage set = serials[batchId];
-        if (set.root == bytes32(0)) {
+        if (serials[batchId].root == bytes32(0)) {
             revert SerialsNotSet(batchId);
         }
+    }
+
+    /// @dev Burns each pack's code, then dispenses one unit per pack.
+    function _dispenseSerials(
+        uint256 batchId,
+        bytes32[] calldata secrets,
+        bytes32[][] calldata proofs
+    ) private {
+        SerialSet storage set = serials[batchId];
 
         for (uint256 i = 0; i < secrets.length; i++) {
             bytes32 commitment = keccak256(abi.encodePacked(secrets[i]));
