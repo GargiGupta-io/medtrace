@@ -14,8 +14,8 @@ import VerifyPage from "./pages/VerifyPage.jsx";
 import { AcceptAdminInvite, PauseBanner, usePauseState } from "./components/emergency.jsx";
 import DevPage from "./pages/DevPage.jsx";
 
-// "#/verify" or "#/verify/<batch>" opens the public page, "#/dev" the
-// developer page; anything else is the dashboard.
+// "#/verify", "#/verify/<batch>" or "#/verify/<batch>/<pack secret>" opens
+// the public page, "#/dev" the developer page; anything else is the dashboard.
 function useRoute() {
   const [hash, setHash] = useState(window.location.hash);
   useEffect(() => {
@@ -23,8 +23,8 @@ function useRoute() {
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
-  const [, page, arg] = hash.split("/");
-  if (page === "verify") return { page: "verify", batchId: arg || null };
+  const [, page, arg, pack] = hash.split("/");
+  if (page === "verify") return { page: "verify", batchId: arg || null, pack: /^[0-9a-fA-F]{64}$/.test(pack ?? "") ? `0x${pack.toLowerCase()}` : null };
   return { page: page === "dev" ? "dev" : "app" };
 }
 
@@ -37,7 +37,7 @@ export default function App() {
   const pause = usePauseState(wallet);
 
   let body;
-  if (route.page === "verify") body = <VerifyPage batchId={route.batchId} />;
+  if (route.page === "verify") body = <VerifyPage batchId={route.batchId} pack={route.pack} />;
   else if (route.page === "dev") body = <DevPage />;
   else if (wallet.status !== "ready") body = <ConnectScreen wallet={wallet} />;
   else if (!wallet.deployment) body = <WrongNetwork wallet={wallet} />;
