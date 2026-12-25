@@ -3,8 +3,8 @@ pragma solidity ^0.8.24;
 
 import {IDrugRegistry} from "../interfaces/IDrugRegistry.sol";
 
-// Stands in for DrugRegistry in Ronit's tests: roles, batch details and the
-// status write that flagRecall makes. Setters let a test shape each case.
+// Stands in for DrugRegistry in the InventoryManager and Prescriptions tests:
+// roles, batch details and the status write that flagRecall makes. Setters let a test shape each case.
 contract MockRegistryForInventory {
     mapping(bytes32 => mapping(address => bool)) private roles;
     mapping(uint256 => IDrugRegistry.Batch) private batches;
@@ -25,6 +25,8 @@ contract MockRegistryForInventory {
     }
 
     function setQuantity(uint256 batchId, uint256 quantity) external { batches[batchId].quantity = quantity; }
+
+    function setDrugName(uint256 batchId, string calldata drugName) external { batches[batchId].drugName = drugName; }
 
     function hasRole(bytes32 role, address account) external view returns (bool) { return roles[role][account]; }
 
