@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {MerkleProof} from "@openzeppelin/contracts/utils/cryptography/MerkleProof.sol";
 import {IInventoryManager} from "./interfaces/IInventoryManager.sol";
 import {IDrugRegistry} from "./interfaces/IDrugRegistry.sol";
 import {Roles} from "./libraries/Roles.sol";
@@ -27,6 +28,10 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
     mapping(uint256 => uint256) private totalDestroyed;
     /// @dev ExpiryWarning has already been emitted for this batch.
     mapping(uint256 => bool) private expiryWarned;
+
+    mapping(uint256 => SerialSet) private serials;
+    /// @dev batchId => commitment => where and when it was dispensed.
+    mapping(uint256 => mapping(bytes32 => SerialUse)) private serialUse;
 
     /// @dev Both addresses are immutable, so a mistake here can only be fixed
     ///      by redeploying; catch the obvious one now.
@@ -135,10 +140,9 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         _maybeWarnExpiry(batchId);
     }
 
-    function dispenseDrug(
-        uint256 batchId,
-        uint256 quantity
-    ) external override nonReentrant {
+    /// @dev Every rule a dispense must pass, in the interface's order. Shared
+    ///      by both dispense paths so they can't drift apart.
+    function _checkDispensable(uint256 batchId, uint256 quantity) private view {
         if (registry.paused()) {
             revert Paused();
         }
@@ -162,7 +166,9 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         if (!checkExpiry(batchId)) {
             revert BatchIsExpired(batchId);
         }
+    }
 
+    function _recordDispense(uint256 batchId, uint256 quantity) private {
         _debit(batchId, msg.sender, quantity, true);
         totalDispensed[batchId] += quantity;
 
@@ -172,6 +178,88 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
 
         emit DrugDispensed(batchId, msg.sender, quantity);
         _maybeWarnExpiry(batchId);
+    }
+
+    function dispenseDrug(
+        uint256 batchId,
+        uint256 quantity
+    ) external override nonReentrant {
+        _checkDispensable(batchId, quantity);
+
+        if (serials[batchId].root != bytes32(0)) {
+            revert SerialsRequired(batchId);
+        }
+
+        _recordDispense(batchId, quantity);
+    }
+
+    function registerSerials(
+        uint256 batchId,
+        bytes32 root,
+        uint64 count,
+        string calldata listCid
+    ) external override {
+        if (!_isOwnManufacturer(batchId)) {
+            revert NotBatchManufacturer(msg.sender);
+        }
+
+        if (serials[batchId].root != bytes32(0)) {
+            revert SerialsAlreadySet(batchId);
+        }
+
+        if (
+            root == bytes32(0) ||
+            count == 0 ||
+            count > registry.getBatchDetails(batchId).quantity ||
+            bytes(listCid).length == 0
+        ) {
+            revert InvalidSerialSet(batchId);
+        }
+
+        if (totalDispensed[batchId] != 0) {
+            revert DispensingStarted(batchId);
+        }
+
+        serials[batchId] = SerialSet(root, count, 0, listCid);
+        emit SerialsRegistered(batchId, root, count, listCid);
+    }
+
+    function dispenseSerialised(
+        uint256 batchId,
+        bytes32[] calldata secrets,
+        bytes32[][] calldata proofs
+    ) external override nonReentrant {
+        _checkDispensable(batchId, secrets.length);
+
+        if (proofs.length != secrets.length) {
+            revert LengthMismatch();
+        }
+
+        SerialSet storage set = serials[batchId];
+        if (set.root == bytes32(0)) {
+            revert SerialsNotSet(batchId);
+        }
+
+        for (uint256 i = 0; i < secrets.length; i++) {
+            bytes32 commitment = keccak256(abi.encodePacked(secrets[i]));
+            bytes32 leaf = keccak256(bytes.concat(keccak256(abi.encode(batchId, commitment))));
+
+            if (!MerkleProof.verifyCalldata(proofs[i], set.root, leaf)) {
+                revert InvalidSerial(batchId, commitment);
+            }
+
+            SerialUse storage use = serialUse[batchId][commitment];
+            if (use.pharmacy != address(0)) {
+                revert SerialAlreadyDispensed(batchId, commitment, use.pharmacy, use.timestamp);
+            }
+
+            use.pharmacy = msg.sender;
+            use.timestamp = uint64(block.timestamp);
+            emit SerialDispensed(batchId, commitment, msg.sender);
+        }
+
+        set.used += uint64(secrets.length);
+        _recordDispense(batchId, secrets.length);
     }
 
     function flagRecall(
@@ -390,6 +478,19 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         if (offset >= total) return (total, total);
         start = offset;
         end = limit > total - offset ? total : offset + limit;
+    }
+
+    function getSerials(
+        uint256 batchId
+    ) external view override returns (SerialSet memory) {
+        return serials[batchId];
+    }
+
+    function getSerialUse(
+        uint256 batchId,
+        bytes32 commitment
+    ) external view override returns (SerialUse memory) {
+        return serialUse[batchId][commitment];
     }
 
     function getReorderThreshold(
