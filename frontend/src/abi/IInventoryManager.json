@@ -1,5 +1,21 @@
 [
   {
+    "inputs": [],
+    "name": "AddressAlreadySet",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "batchId",
+        "type": "uint256"
+      }
+    ],
+    "name": "AlreadyPrescriptionOnly",
+    "type": "error"
+  },
+  {
     "inputs": [
       {
         "internalType": "uint256",
@@ -153,6 +169,17 @@
         "type": "address"
       }
     ],
+    "name": "NotAdmin",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "caller",
+        "type": "address"
+      }
+    ],
     "name": "NotAuthorisedToQuarantine",
     "type": "error"
   },
@@ -203,6 +230,22 @@
   {
     "inputs": [],
     "name": "Paused",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "batchId",
+        "type": "uint256"
+      }
+    ],
+    "name": "PrescriptionRequired",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "PrescriptionsNotSet",
     "type": "error"
   },
   {
@@ -419,6 +462,32 @@
       }
     ],
     "name": "LowStockAlert",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "batchId",
+        "type": "uint256"
+      }
+    ],
+    "name": "PrescriptionOnlySet",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": false,
+        "internalType": "address",
+        "name": "prescriptions",
+        "type": "address"
+      }
+    ],
+    "name": "PrescriptionsSet",
     "type": "event"
   },
   {
@@ -664,6 +733,34 @@
         "type": "uint256"
       },
       {
+        "internalType": "uint256",
+        "name": "quantity",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "rxId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "claimSecret",
+        "type": "bytes32"
+      }
+    ],
+    "name": "dispensePrescribed",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "batchId",
+        "type": "uint256"
+      },
+      {
         "internalType": "bytes32[]",
         "name": "secrets",
         "type": "bytes32[]"
@@ -675,6 +772,39 @@
       }
     ],
     "name": "dispenseSerialised",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "batchId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes32[]",
+        "name": "secrets",
+        "type": "bytes32[]"
+      },
+      {
+        "internalType": "bytes32[][]",
+        "name": "proofs",
+        "type": "bytes32[][]"
+      },
+      {
+        "internalType": "uint256",
+        "name": "rxId",
+        "type": "uint256"
+      },
+      {
+        "internalType": "bytes32",
+        "name": "claimSecret",
+        "type": "bytes32"
+      }
+    ],
+    "name": "dispenseSerialisedPrescribed",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
@@ -1080,6 +1210,25 @@
         "type": "uint256"
       }
     ],
+    "name": "isPrescriptionOnly",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "batchId",
+        "type": "uint256"
+      }
+    ],
     "name": "isQuarantined",
     "outputs": [
       {
@@ -1165,6 +1314,32 @@
       }
     ],
     "name": "releaseQuarantine",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "batchId",
+        "type": "uint256"
+      }
+    ],
+    "name": "setPrescriptionOnly",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "prescriptions",
+        "type": "address"
+      }
+    ],
+    "name": "setPrescriptions",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
