@@ -93,6 +93,16 @@ async function serialSets(inventory, ids) {
   }
 }
 
+// Which batches are prescription-only. Deployments from before v3 have no
+// such thing, so every batch reads as not prescription-only there.
+async function prescriptionOnlyFlags(inventory, ids) {
+  try {
+    return await readMany(ids.map((id) => [inventory, "isPrescriptionOnly", id]));
+  } catch {
+    return ids.map(() => false);
+  }
+}
+
 // Runs `reads(id)` for every id in one batched round of reads, and hands each
 // id its results in the same order.
 async function readPerId(ids, reads) {
@@ -174,10 +184,10 @@ export function useHolderLedger(wallet) {
       [inventory, "isRecalled", id],
       [inventory, "getReorderThreshold", address, id],
     ]);
-    const sets = await serialSets(inventory, ids);
+    const [sets, rxOnly] = await Promise.all([serialSets(inventory, ids), prescriptionOnlyFlags(inventory, ids)]);
     const all = ids.map((id, i) => {
       const [b, stock, recalled, threshold] = rows[i];
-      return { id, ...batchFields(b), stock, recalled, threshold, serials: sets[i] };
+      return { id, ...batchFields(b), stock, recalled, threshold, serials: sets[i], rxOnly: rxOnly[i] };
     });
     const holdings = all.filter((r) => r.stock > 0n).sort((a, b) => Number(a.expiryDate - b.expiryDate));
 
@@ -246,4 +256,27 @@ export function useNetworkLedger(wallet) {
   }, [contracts, deployment, provider]);
 
   return useLiveData(contracts ? fetch : null, provider, EMPTY_NETWORK);
+}
+
+// For prescribers: the drug names on the ledger (a prescription must name one
+// exactly as its batches are registered), and their own prescriptions.
+const EMPTY_PRESCRIBER = { drugs: [], prescriptions: [] };
+export function usePrescriberLedger(wallet) {
+  const { contracts, deployment, address, provider } = wallet;
+
+  const fetch = useCallback(async () => {
+    const { registry, prescriptions } = contracts;
+    const from = deployment.deployedBlock ?? 0;
+    const [batches, issued] = await Promise.all([
+      queryAll(registry, registry.filters.BatchRegistered(), from),
+      queryAll(prescriptions, prescriptions.filters.PrescriptionIssued(null, address), from),
+    ]);
+    const drugs = [...new Set(batches.map((e) => e.args.drugName))].sort((a, b) => a.localeCompare(b));
+    const ids = issued.map((e) => e.args.rxId);
+    const records = await readMany(ids.map((id) => [prescriptions, "getPrescription", id]));
+    const list = ids.map((id, i) => ({ id, ...records[i].toObject() })).sort((a, b) => Number(b.id - a.id));
+    return { drugs, prescriptions: list };
+  }, [contracts, deployment, address]);
+
+  return useLiveData(contracts?.prescriptions ? fetch : null, provider, EMPTY_PRESCRIBER);
 }
