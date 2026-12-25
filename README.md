@@ -255,13 +255,17 @@ For Sepolia, copy `.env.example` to `.env`, fill it in, then
 `npm run deploy:sepolia`. The script prints the Etherscan verify commands
 and writes `deployments/sepolia.json` for the frontend.
 
-**Live on Sepolia** since 29 Oct 2026, source verified on Etherscan:
+**Live on Sepolia**, v2 since 27 Nov 2026, source verified on Etherscan:
 
 | Contract | Address |
 |---|---|
-| DrugRegistry | [`0x51743Bf5173B42faeA13AC00Ded619021Bdd7047`](https://sepolia.etherscan.io/address/0x51743Bf5173B42faeA13AC00Ded619021Bdd7047#code) |
-| SupplyChain | [`0xA4240e03bBAd7c5b9F96329E025e6D2E402E78c2`](https://sepolia.etherscan.io/address/0xA4240e03bBAd7c5b9F96329E025e6D2E402E78c2#code) |
-| InventoryManager | [`0xf22BcDF94574cF065Ea3ae993F01f583366A35d9`](https://sepolia.etherscan.io/address/0xf22BcDF94574cF065Ea3ae993F01f583366A35d9#code) |
+| DrugRegistry | [`0xA78150FA0f5a4BB5001D741aE5049a4DB62cc6B9`](https://sepolia.etherscan.io/address/0xA78150FA0f5a4BB5001D741aE5049a4DB62cc6B9#code) |
+| SupplyChain | [`0x2D55e712C8F5afe3DbB9A6768953f203942ab208`](https://sepolia.etherscan.io/address/0x2D55e712C8F5afe3DbB9A6768953f203942ab208#code) |
+| InventoryManager | [`0x46d4D18D9Ea800C1Ef7C6D7267479Ad0D8906BA2`](https://sepolia.etherscan.io/address/0x46d4D18D9Ea800C1Ef7C6D7267479Ad0D8906BA2#code) |
+
+The v1 deployment of 29 Oct 2026 (DrugRegistry
+[`0x51743Bf5…7047`](https://sepolia.etherscan.io/address/0x51743Bf5173B42faeA13AC00Ded619021Bdd7047#code))
+is still on chain and readable, but the app no longer points at it.
 
 Demo data came from `npm run seed:sepolia`: five fictional participants
 marked "(demo)", one per role, and three batches whose certificates are demo
@@ -284,8 +288,7 @@ each announced by an event), and InventoryManager's addresses are immutable
 and checked non-zero. A fix therefore means deploying all three again with
 `npm run deploy:sepolia`. The script writes a new `deployments/sepolia.json`,
 and the frontend follows it on its next build. Batches recorded on the old
-deployment stay readable there forever; they are not migrated. The addresses
-above are the v1 deployment until v2 is redeployed.
+deployment stay readable there forever; they are not migrated. 
 
 ---
 
