@@ -11,6 +11,7 @@ const hre = require("hardhat");
 const { loadFixture, time } = require("@nomicfoundation/hardhat-toolbox/network-helpers");
 
 const { ethers } = hre;
+const { makeSerials } = require("../helpers/serials");
 const role = (name) => ethers.id(name);
 const DAY = 86400;
 
@@ -304,6 +305,33 @@ describe("Integration: full batch lifecycle", function () {
       await hop(supply, dist1, pharm, 100);
       await inventory.connect(pharm).dispenseDrug(1, 10);
       expect(await inventory.getFacilityStock(pharm.address, 1)).to.equal(90);
+    });
+  });
+
+  describe("v3: serialised packs", function () {
+    it("a copied pack code is refused at a second pharmacy, naming the first", async function () {
+      const { registry, supply, inventory, mfg, dist1, pharm, stranger } = await loadFixture(system);
+      // A second pharmacy for the counterfeit to turn up at.
+      await registry.registerParticipant(stranger.address, "Corner Chemist", "PH-2", role("PHARMACY_ROLE"));
+
+      const packs = makeSerials(1, 20);
+      await inventory.connect(mfg).registerSerials(1, packs.root, 20, "bafkreicommitments");
+      await hop(supply, mfg, dist1, 40);
+      await hop(supply, dist1, pharm, 20);
+      await hop(supply, dist1, stranger, 20);
+
+      await inventory.connect(pharm).dispenseSerialised(1, packs.secrets.slice(0, 3), packs.proofs.slice(0, 3));
+      expect(await inventory.getFacilityStock(pharm.address, 1)).to.equal(17);
+
+      await expect(inventory.connect(stranger).dispenseSerialised(1, [packs.secrets[1]], [packs.proofs[1]]))
+        .to.be.revertedWithCustomError(inventory, "SerialAlreadyDispensed")
+        .withArgs(1, packs.commitments[1], pharm.address, await time.latest());
+      // The genuine, unused pack next to it is fine.
+      await inventory.connect(stranger).dispenseSerialised(1, [packs.secrets[5]], [packs.proofs[5]]);
+
+      // Recall progress still adds up with serial dispenses.
+      const p = await inventory.getRecallProgress(1);
+      expect(p.dispensed).to.equal(4);
     });
   });
 });
