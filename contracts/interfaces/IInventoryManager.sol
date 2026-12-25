@@ -84,6 +84,8 @@ interface IInventoryManager {
     event ReorderThresholdSet(uint256 indexed batchId, address indexed facility, uint256 threshold);
     event SerialsRegistered(uint256 indexed batchId, bytes32 root, uint64 count, string listCid);
     event SerialsWithdrawn(uint256 indexed batchId);
+    event PrescriptionOnlySet(uint256 indexed batchId);
+    event PrescriptionsSet(address prescriptions);
     event SerialDispensed(uint256 indexed batchId, bytes32 indexed commitment, address indexed pharmacy);
     event StockDestroyed(uint256 indexed batchId, address indexed holder, uint256 quantity, string reason);
 
@@ -115,6 +117,12 @@ interface IInventoryManager {
     error SerialsRequired(uint256 batchId);
     error SerialsNotSet(uint256 batchId);
     error SerialsInUse(uint256 batchId);
+    error NotAdmin(address caller);
+    error AddressAlreadySet();
+    /// @dev The batch is prescription-only: use dispensePrescribed / dispenseSerialisedPrescribed.
+    error PrescriptionRequired(uint256 batchId);
+    error AlreadyPrescriptionOnly(uint256 batchId);
+    error PrescriptionsNotSet();
     error LengthMismatch();
     /// @dev The code isn't one of this batch's packs: forged, or another batch's.
     error InvalidSerial(uint256 batchId, bytes32 commitment);
@@ -139,7 +147,8 @@ interface IInventoryManager {
 
     /// @notice Dispense units to a patient. PHARMACY role only.
     /// @dev Reverts in order: Paused, NotPharmacy, ZeroQuantity, BatchIsRecalled,
-    ///      BatchIsQuarantined, BatchIsExpired, SerialsRequired, InsufficientStock.
+    ///      BatchIsQuarantined, BatchIsExpired, SerialsRequired,
+    ///      PrescriptionRequired, InsufficientStock.
     ///      Then debit, append a DispenseRecord, emit DrugDispensed (and
     ///      LowStockAlert / ExpiryWarning where they apply).
     function dispenseDrug(uint256 batchId, uint256 quantity) external;
@@ -151,6 +160,35 @@ interface IInventoryManager {
     ///      above the batch quantity, or empty listCid), DispensingStarted.
     function registerSerials(uint256 batchId, bytes32 root, uint64 count, string calldata listCid) external;
 
+    /// @notice Make a batch prescription-only from now on. Its own active
+    ///         manufacturer only; one-way.
+    /// @dev Reverts in order: NotBatchManufacturer, AlreadyPrescriptionOnly.
+    function setPrescriptionOnly(uint256 batchId) external;
+
+    /// @notice Dispense against a prescription, by quantity.
+    /// @dev Same checks and order as dispenseDrug except PrescriptionRequired,
+    ///      then PrescriptionsNotSet. After the stock moves, calls
+    ///      Prescriptions.recordFill, whose checks (wrong drug, expired, wrong
+    ///      claim, over-prescribed...) revert the whole dispense.
+    function dispensePrescribed(uint256 batchId, uint256 quantity, uint256 rxId, bytes32 claimSecret) external;
+
+    /// @notice Dispense against a prescription, pack by scanned pack.
+    /// @dev dispenseSerialised's checks and order, then PrescriptionsNotSet,
+    ///      then Prescriptions.recordFill as in dispensePrescribed.
+    function dispenseSerialisedPrescribed(
+        uint256 batchId,
+        bytes32[] calldata secrets,
+        bytes32[][] calldata proofs,
+        uint256 rxId,
+        bytes32 claimSecret
+    ) external;
+
+    /// @notice One-time wiring to the Prescriptions contract. Admin only.
+    /// @dev Reverts in order: NotAdmin, ZeroAddress, AddressAlreadySet.
+    function setPrescriptions(address prescriptions) external;
+
+    function isPrescriptionOnly(uint256 batchId) external view returns (bool);
+
     /// @notice Take a batch's pack codes back, for when the code file was lost
     ///         before printing. Its own active manufacturer only, and only while
     ///         no code has been used: nothing burnt, nothing to clone.
@@ -161,8 +199,8 @@ interface IInventoryManager {
 
     /// @notice Dispense one pack per secret: the pharmacy scans each pack's code.
     /// @dev Same checks and order as dispenseDrug (quantity = secrets.length),
-    ///      then LengthMismatch, SerialsNotSet, and per pack InvalidSerial or
-    ///      SerialAlreadyDispensed, then InsufficientStock.
+    ///      then LengthMismatch, SerialsNotSet, PrescriptionRequired, and per pack
+    ///      InvalidSerial or SerialAlreadyDispensed, then InsufficientStock.
     ///      Emits SerialDispensed per pack, then DrugDispensed for the total.
     function dispenseSerialised(uint256 batchId, bytes32[] calldata secrets, bytes32[][] calldata proofs) external;
 
