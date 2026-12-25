@@ -50,6 +50,18 @@ const MESSAGES = {
   LengthMismatch: () => "Each scanned pack needs its proof. Rescan and try again.",
   InvalidSerial: () => "That pack code isn't one of this batch's packs. The pack may be counterfeit, or from a different batch.",
   SerialAlreadyDispensed: (a) => `That pack code was already dispensed by ${short(a[2])} on ${new Date(Number(a[3]) * 1000).toLocaleDateString("en-IN")}. One of the two packs is a copy: set this one aside and report it.`,
+  NotPrescriber: () => "Only a registered prescriber can issue prescriptions.",
+  InvalidPrescription: () => "The prescription is incomplete: it needs a drug, a quantity, and an expiry within the next year.",
+  PrescriptionNotFound: (a) => `There's no prescription #${a[0]}. Check the code on the patient's prescription.`,
+  NotYourPrescription: () => "Only the prescriber who issued a prescription can cancel it.",
+  PrescriptionIsCancelled: (a) => `Prescription #${a[0]} was cancelled by its prescriber. It can't be filled.`,
+  PrescriptionExpired: (a) => `Prescription #${a[0]} expired on ${new Date(Number(a[1]) * 1000).toLocaleDateString("en-IN")}. The patient needs a new one.`,
+  WrongClaim: (a) => `The code doesn't match prescription #${a[0]}. Scan the patient's own prescription QR code.`,
+  WrongDrug: (a) => `Batch #${a[1]} isn't the drug on prescription #${a[0]}.`,
+  OverPrescribed: (a) => `Prescription #${a[0]} has only ${num(a[1])} units left; you tried to give ${num(a[2])}.`,
+  PrescriptionRequired: (a) => `Batch #${a[0]} is prescription-only. Fill it against the patient's prescription.`,
+  AlreadyPrescriptionOnly: (a) => `Batch #${a[0]} is already prescription-only.`,
+  PrescriptionsNotSet: () => "Prescriptions aren't set up on this deployment.",
   InvalidStatusTransition: () => "That status change isn't allowed. A recall is final and can't be undone.",
 };
 
