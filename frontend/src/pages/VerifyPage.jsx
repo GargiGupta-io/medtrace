@@ -44,7 +44,13 @@ export default function VerifyPage({ batchId, pack }) {
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Verify a medicine</h1>
-        <p className="mt-1 text-slate-600">Scan the QR code on the pack, or type its batch number. No wallet or account needed.</p>
+        <p className="mt-1 text-slate-600">
+          Scan the QR code on the pack, or type its batch number. No wallet or account needed. Or see every{" "}
+          <a className="text-teal-700 underline" href="#/recalls">
+            recall and hold
+          </a>
+          .
+        </p>
       </div>
 
       <form onSubmit={submit} className="flex gap-2">
