@@ -274,6 +274,6 @@ contract DrugRegistry is IDrugRegistry, AccessControl, ReentrancyGuard {
 
     function _isParticipantRole(bytes32 role) private pure returns (bool) {
         return role == Roles.MANUFACTURER || role == Roles.DISTRIBUTOR || role == Roles.PHARMACY
-            || role == Roles.REGULATOR;
+            || role == Roles.REGULATOR || role == Roles.PRESCRIBER;
     }
 }
