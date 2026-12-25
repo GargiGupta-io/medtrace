@@ -106,7 +106,7 @@ interface IDrugRegistry is IAccessControl {
     // ------------------------------------------------------ participant admin
 
     /// @notice Onboard a supply-chain actor. Admin only.
-    /// @dev `role` must be MANUFACTURER, DISTRIBUTOR, PHARMACY or REGULATOR.
+    /// @dev `role` must be MANUFACTURER, DISTRIBUTOR, PHARMACY, REGULATOR or PRESCRIBER.
     ///      Must grant `role` through AccessControl so hasRole() works for
     ///      the other two contracts.
     ///      Reverts: ZeroAddress, AlreadyRegistered, InvalidRole, EmptyField,
