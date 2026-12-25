@@ -11,6 +11,7 @@ import RegulatorDashboard from "./pages/RegulatorDashboard.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import PrescriberDashboard from "./pages/PrescriberDashboard.jsx";
 import PrescriptionPage from "./pages/PrescriptionPage.jsx";
+import RecallsPage from "./pages/RecallsPage.jsx";
 import { NotRegistered, WrongNetwork } from "./pages/Holding.jsx";
 import VerifyPage from "./pages/VerifyPage.jsx";
 import { AcceptAdminInvite, PauseBanner, usePauseState } from "./components/emergency.jsx";
@@ -18,7 +19,8 @@ import DevPage from "./pages/DevPage.jsx";
 
 // "#/verify", "#/verify/<batch>" or "#/verify/<batch>/<pack secret>" opens
 // the public verify page, "#/rx/<id>/<secret>" a patient's prescription,
-// "#/dev" the developer page; anything else is the dashboard.
+// "#/recalls" the public recall bulletin, "#/dev" the developer page;
+// anything else is the dashboard.
 function useRoute() {
   const [hash, setHash] = useState(window.location.hash);
   useEffect(() => {
@@ -29,6 +31,7 @@ function useRoute() {
   const [, page, arg, pack] = hash.split("/");
   if (page === "rx" && /^\d+$/.test(arg ?? "") && /^[0-9a-fA-F]{64}$/.test(pack ?? "")) return { page: "rx", rxId: arg, secret: `0x${pack.toLowerCase()}` };
   if (page === "verify") return { page: "verify", batchId: arg || null, pack: /^[0-9a-fA-F]{64}$/.test(pack ?? "") ? `0x${pack.toLowerCase()}` : null };
+  if (page === "recalls") return { page: "recalls" };
   return { page: page === "dev" ? "dev" : "app" };
 }
 
@@ -43,6 +46,7 @@ export default function App() {
   let body;
   if (route.page === "verify") body = <VerifyPage batchId={route.batchId} pack={route.pack} />;
   else if (route.page === "rx") body = <PrescriptionPage rxId={route.rxId} secret={route.secret} />;
+  else if (route.page === "recalls") body = <RecallsPage />;
   else if (route.page === "dev") body = <DevPage />;
   else if (wallet.status !== "ready") body = <ConnectScreen wallet={wallet} />;
   else if (!wallet.deployment) body = <WrongNetwork wallet={wallet} />;
