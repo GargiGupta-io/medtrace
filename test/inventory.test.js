@@ -5,6 +5,7 @@ const {
   loadFixture,
   time,
 } = require("@nomicfoundation/hardhat-toolbox/network-helpers");
+const { makeSerials, commitmentOf } = require("./helpers/serials");
 
 describe("InventoryManager", function () {
   const DAY = 24 * 60 * 60;
@@ -681,6 +682,150 @@ describe("InventoryManager", function () {
       await inv.connect(pharm).dispenseDrug(1, 5); // a year out: no warning
       await time.increaseTo(expiry - 5 * DAY);
       await expect(inv.connect(scAccount).updateStock(1, mfg.address, pharm.address, 10)).to.emit(inv, "ExpiryWarning").withArgs(1, expiry);
+    });
+  });
+
+  describe("v3: serialised packs", function () {
+    const CID = "bafkreiserials";
+
+    // Batch 1 (1000 units made, 100 at the pharmacy) gets 50 serialised packs.
+    async function withSerials() {
+      const f = await deployFixture();
+      await f.registry.setQuantity(1, 1000);
+      const packs = makeSerials(1, 50);
+      await f.inv.connect(f.mfg).registerSerials(1, packs.root, 50, CID);
+      return { ...f, packs };
+    }
+
+    describe("registerSerials", function () {
+      it("stores the set and announces it", async function () {
+        const { inv, registry, mfg } = await loadFixture(deployFixture);
+        await registry.setQuantity(1, 1000);
+        const { root } = makeSerials(1, 10);
+        await expect(inv.connect(mfg).registerSerials(1, root, 10, CID)).to.emit(inv, "SerialsRegistered").withArgs(1, root, 10, CID);
+        const set = await inv.getSerials(1);
+        expect([set.root, set.count, set.used, set.listCid]).to.deep.equal([root, 10n, 0n, CID]);
+      });
+
+      it("reverts in order: not its manufacturer, already set, invalid set, dispensing started", async function () {
+        const { inv, registry, mfg, pharm, stranger } = await loadFixture(deployFixture);
+        await registry.setQuantity(1, 1000);
+        const { root } = makeSerials(1, 10);
+
+        await expect(inv.connect(stranger).registerSerials(1, ethers.ZeroHash, 0, ""))
+          .to.be.revertedWithCustomError(inv, "NotBatchManufacturer")
+          .withArgs(stranger.address);
+
+        for (const [r, n, cid] of [[ethers.ZeroHash, 10, CID], [root, 0, CID], [root, 1001, CID], [root, 10, ""]]) {
+          await expect(inv.connect(mfg).registerSerials(1, r, n, cid)).to.be.revertedWithCustomError(inv, "InvalidSerialSet").withArgs(1);
+        }
+
+        await inv.connect(pharm).dispenseDrug(1, 1);
+        await expect(inv.connect(mfg).registerSerials(1, root, 10, CID)).to.be.revertedWithCustomError(inv, "DispensingStarted").withArgs(1);
+      });
+
+      it("can only be set once", async function () {
+        const { inv, mfg, packs } = await loadFixture(withSerials);
+        await expect(inv.connect(mfg).registerSerials(1, packs.root, 50, CID)).to.be.revertedWithCustomError(inv, "SerialsAlreadySet").withArgs(1);
+      });
+
+      it("a revoked manufacturer can't serialise", async function () {
+        const { inv, registry, mfg } = await loadFixture(deployFixture);
+        await registry.setQuantity(1, 1000);
+        await registry.unsetRole(MANUFACTURER, mfg.address);
+        const { root } = makeSerials(1, 10);
+        await expect(inv.connect(mfg).registerSerials(1, root, 10, CID)).to.be.revertedWithCustomError(inv, "NotBatchManufacturer");
+      });
+    });
+
+    describe("dispenseSerialised", function () {
+      it("dispenses one pack per scanned code and burns each code", async function () {
+        const { inv, pharm, packs } = await loadFixture(withSerials);
+        const picks = [0, 7, 49];
+        const tx = inv.connect(pharm).dispenseSerialised(1, picks.map((i) => packs.secrets[i]), picks.map((i) => packs.proofs[i]));
+        await expect(tx).to.emit(inv, "DrugDispensed").withArgs(1, pharm.address, 3);
+        for (const i of picks) await expect(tx).to.emit(inv, "SerialDispensed").withArgs(1, packs.commitments[i], pharm.address);
+
+        expect(await inv.getFacilityStock(pharm.address, 1)).to.equal(97n);
+        expect((await inv.getSerials(1)).used).to.equal(3n);
+        const use = await inv.getSerialUse(1, packs.commitments[7]);
+        expect(use.pharmacy).to.equal(pharm.address);
+        expect(use.timestamp).to.equal(BigInt(await time.latest()));
+        expect((await inv.getSerialUse(1, packs.commitments[8])).pharmacy).to.equal(ZERO);
+        expect((await inv.getRecallProgress(1)).dispensed).to.equal(3n);
+      });
+
+      it("catches a copied code: the second scan names where the first was dispensed", async function () {
+        const { inv, scAccount, mfg, pharm, pharm2, packs } = await loadFixture(withSerials);
+        await inv.connect(scAccount).updateStock(1, mfg.address, pharm2.address, 10);
+        await inv.connect(pharm).dispenseSerialised(1, [packs.secrets[3]], [packs.proofs[3]]);
+        const when = await time.latest();
+
+        await expect(inv.connect(pharm2).dispenseSerialised(1, [packs.secrets[3]], [packs.proofs[3]]))
+          .to.be.revertedWithCustomError(inv, "SerialAlreadyDispensed")
+          .withArgs(1, packs.commitments[3], pharm.address, when);
+      });
+
+      it("the same code twice in one scan session is refused, and nothing is burnt", async function () {
+        const { inv, pharm, packs } = await loadFixture(withSerials);
+        await expect(inv.connect(pharm).dispenseSerialised(1, [packs.secrets[1], packs.secrets[1]], [packs.proofs[1], packs.proofs[1]]))
+          .to.be.revertedWithCustomError(inv, "SerialAlreadyDispensed");
+        expect((await inv.getSerialUse(1, packs.commitments[1])).pharmacy).to.equal(ZERO);
+        expect(await inv.getFacilityStock(pharm.address, 1)).to.equal(100n);
+      });
+
+      it("refuses a forged code, and a genuine code from another batch", async function () {
+        const { inv, pharm, packs } = await loadFixture(withSerials);
+        const forged = ethers.hexlify(ethers.randomBytes(32));
+        await expect(inv.connect(pharm).dispenseSerialised(1, [forged], [packs.proofs[0]]))
+          .to.be.revertedWithCustomError(inv, "InvalidSerial")
+          .withArgs(1, commitmentOf(forged));
+
+        // Same secret and proof, but built for batch 2: the leaf commits to the batch ID.
+        const other = makeSerials(2, 4);
+        await expect(inv.connect(pharm).dispenseSerialised(1, [other.secrets[0]], [other.proofs[0]])).to.be.revertedWithCustomError(inv, "InvalidSerial");
+      });
+
+      it("a serialised batch can't be dispensed without codes; an unserialised one can't take codes", async function () {
+        const { inv, pharm, packs } = await loadFixture(withSerials);
+        await expect(inv.connect(pharm).dispenseDrug(1, 1)).to.be.revertedWithCustomError(inv, "SerialsRequired").withArgs(1);
+
+        const plain = await loadFixture(deployFixture);
+        await expect(plain.inv.connect(plain.pharm).dispenseSerialised(1, [packs.secrets[0]], [packs.proofs[0]]))
+          .to.be.revertedWithCustomError(plain.inv, "SerialsNotSet")
+          .withArgs(1);
+      });
+
+      it("keeps every dispense rule: pharmacy only, no recalled stock, matching lengths, enough stock", async function () {
+        const { inv, mfg, pharm, stranger, packs } = await loadFixture(withSerials);
+        await expect(inv.connect(stranger).dispenseSerialised(1, [packs.secrets[0]], [packs.proofs[0]])).to.be.revertedWithCustomError(inv, "NotPharmacy");
+        await expect(inv.connect(pharm).dispenseSerialised(1, [], [])).to.be.revertedWithCustomError(inv, "ZeroQuantity");
+        await expect(inv.connect(pharm).dispenseSerialised(1, [packs.secrets[0]], [])).to.be.revertedWithCustomError(inv, "LengthMismatch");
+
+        await inv.connect(mfg).flagRecall(1, "bad");
+        await expect(inv.connect(pharm).dispenseSerialised(1, [packs.secrets[0]], [packs.proofs[0]])).to.be.revertedWithCustomError(inv, "BatchIsRecalled");
+      });
+
+      it("can't dispense more packs than the pharmacy holds", async function () {
+        const { inv, registry, mfg, pharm2 } = await loadFixture(deployFixture);
+        await registry.setQuantity(1, 1000);
+        const packs = makeSerials(1, 5);
+        await inv.connect(mfg).registerSerials(1, packs.root, 5, CID);
+        await expect(inv.connect(pharm2).dispenseSerialised(1, [packs.secrets[0]], [packs.proofs[0]]))
+          .to.be.revertedWithCustomError(inv, "InsufficientStock")
+          .withArgs(1, pharm2.address, 0, 1);
+      });
+
+      it("proofs hold for every pack in odd-sized sets", async function () {
+        for (const n of [1, 2, 3, 37]) {
+          const { inv, registry, mfg, pharm } = await loadFixture(deployFixture);
+          await registry.setQuantity(1, 1000);
+          const packs = makeSerials(1, n);
+          await inv.connect(mfg).registerSerials(1, packs.root, n, CID);
+          await inv.connect(pharm).dispenseSerialised(1, packs.secrets, packs.proofs);
+          expect((await inv.getSerials(1)).used).to.equal(BigInt(n));
+        }
+      });
     });
   });
 });
