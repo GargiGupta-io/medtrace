@@ -7,6 +7,7 @@ import { ReturnModal, WriteOffModal } from "../components/safety.jsx";
 import { IncomingConsignments, StockTable, TrailModal } from "../components/batch.jsx";
 import { DispenseModal, ReorderModal } from "../components/pharmacy.jsx";
 import { PackDispenseModal } from "../components/packs.jsx";
+import { FillPrescription } from "../components/fill.jsx";
 
 // The last stop: medicine leaves the ledger here, into a patient's hands.
 // The contract refuses to dispense anything expired or recalled.
@@ -72,6 +73,8 @@ export default function PharmacyDashboard({ wallet, profile }) {
         </Card>
       )}
 
+      <FillPrescription prescriptions={wallet.contracts.prescriptions} inventory={wallet.contracts.inventory} holdings={ledger.holdings} nameOf={nameOf} onDone={ledger.reload} />
+
       <IncomingConsignments items={ledger.incoming} nameOf={nameOf} supply={wallet.contracts.supply} onDone={ledger.reload} />
 
       <Card title="Your shelf" subtitle="Soonest expiry first. Recalled, on-hold or expired batches can't be dispensed, only sent back or written off.">
@@ -102,8 +105,8 @@ export default function PharmacyDashboard({ wallet, profile }) {
                     )}
                   </>
                 ) : (
-                  <Button size="sm" onClick={() => setDispensing(b)}>
-                    Dispense
+                  <Button size="sm" onClick={() => setDispensing(b)} disabled={b.rxOnly} title={b.rxOnly ? "Prescription only: fill it from a prescription above" : undefined}>
+                    {b.rxOnly ? "Rx only" : "Dispense"}
                   </Button>
                 )}
               </>
