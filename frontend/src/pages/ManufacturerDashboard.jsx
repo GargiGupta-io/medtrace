@@ -9,6 +9,7 @@ import { QrModal } from "../components/qr.jsx";
 import CertificateField from "../components/CertificateField.jsx";
 import { MAX_COMPOSITION_BYTES, MAX_NAME_BYTES, cidProblem, datesProblem, isCid, quantityProblem, textProblem } from "../lib/validate.js";
 import { HoldModal, RecallProgress, WriteOffModal } from "../components/safety.jsx";
+import { SerialiseModal } from "../components/packs.jsx";
 
 export default function ManufacturerDashboard({ wallet, profile }) {
   const ledger = useManufacturerLedger(wallet);
@@ -18,6 +19,7 @@ export default function ManufacturerDashboard({ wallet, profile }) {
   const [tracing, setTracing] = useState(null);
   const [holding, setHolding] = useState(null);
   const [writingOff, setWritingOff] = useState(null);
+  const [coding, setCoding] = useState(null);
 
   const nameOf = makeNameOf(ledger.participants, wallet.deployment.contracts.SupplyChain);
 
@@ -57,6 +59,7 @@ export default function ManufacturerDashboard({ wallet, profile }) {
             onRecall={setRecalling}
             onTrace={setTracing}
             onQr={setQrFor}
+            onCodes={setCoding}
             onHold={setHolding}
             onWriteOff={setWritingOff}
           />
@@ -90,6 +93,7 @@ export default function ManufacturerDashboard({ wallet, profile }) {
       {qrFor && <QrModal batch={qrFor} onClose={() => setQrFor(null)} />}
       {tracing && <TrailModal batch={tracing} supply={wallet.contracts.supply} nameOf={nameOf} onClose={() => setTracing(null)} />}
       {holding && <HoldModal batch={holding} inventory={wallet.contracts.inventory} onClose={() => setHolding(null)} onDone={ledger.reload} />}
+      {coding && <SerialiseModal batch={coding} inventory={wallet.contracts.inventory} onClose={() => setCoding(null)} onDone={ledger.reload} />}
       {writingOff && <WriteOffModal batch={writingOff} inventory={wallet.contracts.inventory} onClose={() => setWritingOff(null)} onDone={ledger.reload} />}
     </div>
   );
@@ -162,7 +166,7 @@ function RegisterBatch({ registry, onDone }) {
   );
 }
 
-function BatchTable({ batches, onDispatch, onRecall, onTrace, onQr, onHold, onWriteOff }) {
+function BatchTable({ batches, onDispatch, onRecall, onTrace, onQr, onCodes, onHold, onWriteOff }) {
   return (
     <div className="-mx-5 -my-5 overflow-x-auto">
       <table className="w-full text-left text-sm">
@@ -186,6 +190,7 @@ function BatchTable({ batches, onDispatch, onRecall, onTrace, onQr, onHold, onWr
                   <p className="font-medium">{b.drugName}</p>
                   <p className="text-xs text-slate-500">
                     {units(b.quantity)} produced · {b.holders.length} holder{b.holders.length === 1 ? "" : "s"}
+                    {b.serials && ` · ${units(b.serials.count)} pack codes, ${units(b.serials.used)} used`}
                   </p>
                 </td>
                 <td className="px-3 py-3 text-right tabular-nums">{units(b.stock)}</td>
@@ -201,6 +206,9 @@ function BatchTable({ batches, onDispatch, onRecall, onTrace, onQr, onHold, onWr
                     </Button>
                     <Button size="sm" variant="secondary" onClick={() => onQr(b)}>
                       QR
+                    </Button>
+                    <Button size="sm" variant="secondary" className="whitespace-nowrap" onClick={() => onCodes(b)} disabled={!b.serials && b.recalled}>
+                      Pack codes
                     </Button>
                     <Button size="sm" onClick={() => onDispatch(b)} disabled={status.frozen || b.stock === 0n}>
                       Dispatch
