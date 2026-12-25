@@ -28,11 +28,12 @@ export default function AdminDashboard({ wallet, pause }) {
         <p className="text-sm text-slate-500">Onboard, re-role and revoke the organisations on the network.</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
         <Stat label="Manufacturers" value={count(ROLES.MANUFACTURER)} />
         <Stat label="Distributors" value={count(ROLES.DISTRIBUTOR)} />
         <Stat label="Pharmacies" value={count(ROLES.PHARMACY)} />
         <Stat label="Regulators" value={count(ROLES.REGULATOR)} />
+        <Stat label="Prescribers" value={count(ROLES.PRESCRIBER)} />
       </div>
 
       {ledger.error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">Couldn't load the registry: {ledger.error}</p>}
