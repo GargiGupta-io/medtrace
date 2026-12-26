@@ -141,6 +141,25 @@ These tighten the design in synopsis §7. The interfaces are the final word.
    indistinguishable from the real one; printing codes under a scratch panel
    or inside the seal narrows that window. Unused codes can be withdrawn if
    the code file is lost before printing.
+9. **Anonymous recall reports (zero-knowledge, v4).** After a recall, the
+   regulator needs to know how many patients actually got the batch, and
+   whether anyone had a reaction. Patients shouldn't have to identify
+   themselves to say so. Each prescription fill adds a leaf,
+   `Poseidon(Poseidon(key), batchId)`, to a Merkle tree kept on chain. The
+   `key` is derived from the patient's QR code and never goes on chain. The
+   patient's browser then proves with a Groth16 proof
+   (`circuits/recall_report.circom`, about 9,900 constraints, under a second
+   to prove) that one leaf is theirs and names the batch. The proof reveals
+   only the batch, the kind of report and a nullifier, which stops the same
+   prescription reporting the same thing twice. Anyone can submit the proof,
+   so a patient without a wallet hands it to the regulator. Limits: the
+   pharmacy saw the QR code, so it could link a report to the prescription
+   it filled. A pharmacy could also add fake leaves, but only one per real
+   fill. The trusted setup was run by one party (`npm run build:zk`), which
+   is fine for a demo; production would use a multi-party ceremony. Cost:
+   16 Poseidon hashes add about 0.5M gas to each fill (about 0.9M in all),
+   and a report costs about 0.29M. The generated verifier is GPL-3.0, from
+   snarkjs's template.
 
 ---
 
