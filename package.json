@@ -18,15 +18,21 @@
     "clean": "hardhat --config hardhat.config.js clean",
     "seed:local": "hardhat --config hardhat.config.js run scripts/seed.js --network localhost",
     "seed:sepolia": "hardhat --config hardhat.config.js run scripts/seed-sepolia.js --network sepolia",
-    "upload:cert": "node scripts/upload-certificate.js"
+    "upload:cert": "node scripts/upload-certificate.js",
+    "build:zk": "node scripts/build-zk.mjs"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "circom2": "0.2.23",
+    "circomlib": "2.0.5",
     "dotenv": "^16.6.1",
     "hardhat": "^2.29.1",
+    "poseidon-lite": "0.3.0",
+    "snarkjs": "0.7.6",
     "typescript": "^5.9.3"
   },
   "dependencies": {
-    "@openzeppelin/contracts": "^5.6.1"
+    "@openzeppelin/contracts": "^5.6.1",
+    "poseidon-solidity": "0.0.5"
   }
 }
