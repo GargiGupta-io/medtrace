@@ -2,6 +2,7 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const { loadFixture, time } = require("@nomicfoundation/hardhat-toolbox/network-helpers");
 const { makeSerials } = require("./helpers/serials");
+const { deployPrescriptions, prescriptionsFactory, LEAF } = require("./helpers/zk");
 
 const role = (s) => ethers.id(s);
 const ADMIN = ethers.ZeroHash;
@@ -24,7 +25,7 @@ describe("Prescriptions", function () {
     const [admin, scAccount, mfg, pharm, doctor, doctor2, stranger] = await ethers.getSigners();
     const registry = await ethers.deployContract("MockRegistryForInventory");
     const inv = await ethers.deployContract("InventoryManager", [await registry.getAddress(), scAccount.address]);
-    const rx = await ethers.deployContract("Prescriptions", [await registry.getAddress()]);
+    const rx = await deployPrescriptions(await registry.getAddress());
     await registry.setRole(ADMIN, admin.address);
     await registry.setRole(MANUFACTURER, mfg.address);
     await registry.setRole(PHARMACY, pharm.address);
@@ -54,9 +55,10 @@ describe("Prescriptions", function () {
   }
 
   describe("wiring", function () {
-    it("rejects a zero registry, and wires once, admin only", async function () {
-      const factory = await ethers.getContractFactory("Prescriptions");
-      await expect(factory.deploy(ethers.ZeroAddress)).to.be.revertedWithCustomError(factory, "ZeroAddress");
+    it("rejects a zero registry or verifier, and wires once, admin only", async function () {
+      const { factory, verifier } = await prescriptionsFactory();
+      await expect(factory.deploy(ethers.ZeroAddress, verifier)).to.be.revertedWithCustomError(factory, "ZeroAddress");
+      await expect(factory.deploy(verifier, ethers.ZeroAddress)).to.be.revertedWithCustomError(factory, "ZeroAddress");
 
       const { rx, inv, stranger } = await loadFixture(deployFixture);
       await expect(rx.connect(stranger).setInventoryManager(stranger.address)).to.be.revertedWithCustomError(rx, "NotAdmin").withArgs(stranger.address);
@@ -71,7 +73,7 @@ describe("Prescriptions", function () {
       const [admin] = await ethers.getSigners();
       const registry = await ethers.deployContract("MockRegistryForInventory");
       await registry.setRole(ADMIN, admin.address);
-      const rx = await ethers.deployContract("Prescriptions", [await registry.getAddress()]);
+      const rx = await deployPrescriptions(await registry.getAddress());
       const inv = await ethers.deployContract("InventoryManager", [await registry.getAddress(), admin.address]);
       await expect(rx.setInventoryManager(await inv.getAddress())).to.emit(rx, "InventoryManagerSet").withArgs(await inv.getAddress());
       await expect(inv.setPrescriptions(await rx.getAddress())).to.emit(inv, "PrescriptionsSet").withArgs(await rx.getAddress());
@@ -126,7 +128,7 @@ describe("Prescriptions", function () {
       const { rx, inv, pharm, doctor, c } = await loadFixture(withPrescription);
       await expect(rx.connect(doctor).cancelPrescription(1)).to.emit(rx, "PrescriptionCancelled").withArgs(1, doctor.address);
       expect((await rx.getPrescription(1)).cancelled).to.equal(true);
-      await expect(inv.connect(pharm).dispensePrescribed(1, 5, 1, c.secret)).to.be.revertedWithCustomError(rx, "PrescriptionIsCancelled").withArgs(1);
+      await expect(inv.connect(pharm).dispensePrescribed(1, 5, 1, c.secret, LEAF)).to.be.revertedWithCustomError(rx, "PrescriptionIsCancelled").withArgs(1);
     });
 
     it("reverts in order: not found, not yours, already cancelled", async function () {
@@ -141,12 +143,12 @@ describe("Prescriptions", function () {
   describe("filling", function () {
     it("dispenses and records an exact-batch receipt, across several fills", async function () {
       const { rx, inv, pharm, c } = await loadFixture(withPrescription);
-      await expect(inv.connect(pharm).dispensePrescribed(1, 20, 1, c.secret))
+      await expect(inv.connect(pharm).dispensePrescribed(1, 20, 1, c.secret, LEAF))
         .to.emit(rx, "PrescriptionFilled")
         .withArgs(1, 1, pharm.address, 20, 10)
         .and.to.emit(inv, "DrugDispensed")
         .withArgs(1, pharm.address, 20);
-      await inv.connect(pharm).dispensePrescribed(1, 10, 1, c.secret);
+      await inv.connect(pharm).dispensePrescribed(1, 10, 1, c.secret, LEAF);
 
       expect(await inv.getFacilityStock(pharm.address, 1)).to.equal(70n);
       expect((await rx.getPrescription(1)).dispensed).to.equal(30n);
@@ -157,38 +159,38 @@ describe("Prescriptions", function () {
 
     it("refuses the wrong code, the wrong drug, too many units and an expired prescription, and moves nothing", async function () {
       const { rx, inv, pharm, c, expiresAt } = await loadFixture(withPrescription);
-      await expect(inv.connect(pharm).dispensePrescribed(1, 5, 1, claim().secret)).to.be.revertedWithCustomError(rx, "WrongClaim").withArgs(1);
-      await expect(inv.connect(pharm).dispensePrescribed(2, 5, 1, c.secret)).to.be.revertedWithCustomError(rx, "WrongDrug").withArgs(1, 2);
-      await expect(inv.connect(pharm).dispensePrescribed(1, 31, 1, c.secret)).to.be.revertedWithCustomError(rx, "OverPrescribed").withArgs(1, 30, 31);
-      await expect(inv.connect(pharm).dispensePrescribed(1, 5, 9, c.secret)).to.be.revertedWithCustomError(rx, "PrescriptionNotFound").withArgs(9);
+      await expect(inv.connect(pharm).dispensePrescribed(1, 5, 1, claim().secret, LEAF)).to.be.revertedWithCustomError(rx, "WrongClaim").withArgs(1);
+      await expect(inv.connect(pharm).dispensePrescribed(2, 5, 1, c.secret, LEAF)).to.be.revertedWithCustomError(rx, "WrongDrug").withArgs(1, 2);
+      await expect(inv.connect(pharm).dispensePrescribed(1, 31, 1, c.secret, LEAF)).to.be.revertedWithCustomError(rx, "OverPrescribed").withArgs(1, 30, 31);
+      await expect(inv.connect(pharm).dispensePrescribed(1, 5, 9, c.secret, LEAF)).to.be.revertedWithCustomError(rx, "PrescriptionNotFound").withArgs(9);
       await time.increaseTo(expiresAt);
-      await expect(inv.connect(pharm).dispensePrescribed(1, 5, 1, c.secret)).to.be.revertedWithCustomError(rx, "PrescriptionExpired").withArgs(1, expiresAt);
+      await expect(inv.connect(pharm).dispensePrescribed(1, 5, 1, c.secret, LEAF)).to.be.revertedWithCustomError(rx, "PrescriptionExpired").withArgs(1, expiresAt);
       expect(await inv.getFacilityStock(pharm.address, 1)).to.equal(100n);
       expect((await rx.getPrescription(1)).dispensed).to.equal(0n);
     });
 
     it("only InventoryManager can record a fill", async function () {
       const { rx, stranger, c } = await loadFixture(withPrescription);
-      await expect(rx.connect(stranger).recordFill(1, c.secret, 1, 1, stranger.address)).to.be.revertedWithCustomError(rx, "CallerNotInventory").withArgs(stranger.address);
+      await expect(rx.connect(stranger).recordFill(1, c.secret, 1, 1, stranger.address, LEAF)).to.be.revertedWithCustomError(rx, "CallerNotInventory").withArgs(stranger.address);
     });
 
     it("keeps every dispense rule, and needs the Prescriptions wiring", async function () {
       const { inv, registry, mfg, pharm, stranger, c } = await loadFixture(withPrescription);
-      await expect(inv.connect(stranger).dispensePrescribed(1, 5, 1, c.secret)).to.be.revertedWithCustomError(inv, "NotPharmacy");
+      await expect(inv.connect(stranger).dispensePrescribed(1, 5, 1, c.secret, LEAF)).to.be.revertedWithCustomError(inv, "NotPharmacy");
       await inv.connect(mfg).flagRecall(1, "bad");
-      await expect(inv.connect(pharm).dispensePrescribed(1, 5, 1, c.secret)).to.be.revertedWithCustomError(inv, "BatchIsRecalled");
+      await expect(inv.connect(pharm).dispensePrescribed(1, 5, 1, c.secret, LEAF)).to.be.revertedWithCustomError(inv, "BatchIsRecalled");
 
       const lone = await ethers.deployContract("InventoryManager", [await registry.getAddress(), stranger.address]);
       await lone.connect(stranger).updateStock(2, ethers.ZeroAddress, pharm.address, 10);
-      await expect(lone.connect(pharm).dispensePrescribed(2, 1, 1, c.secret)).to.be.revertedWithCustomError(lone, "PrescriptionsNotSet");
+      await expect(lone.connect(pharm).dispensePrescribed(2, 1, 1, c.secret, LEAF)).to.be.revertedWithCustomError(lone, "PrescriptionsNotSet");
     });
 
     it("fills by scanned pack on a serialised batch", async function () {
       const { rx, inv, mfg, pharm, c } = await loadFixture(withPrescription);
       const packs = makeSerials(1, 10);
       await inv.connect(mfg).registerSerials(1, packs.root, 10, "bafkreilist");
-      await expect(inv.connect(pharm).dispensePrescribed(1, 2, 1, c.secret)).to.be.revertedWithCustomError(inv, "SerialsRequired");
-      await inv.connect(pharm).dispenseSerialisedPrescribed(1, packs.secrets.slice(0, 3), packs.proofs.slice(0, 3), 1, c.secret);
+      await expect(inv.connect(pharm).dispensePrescribed(1, 2, 1, c.secret, LEAF)).to.be.revertedWithCustomError(inv, "SerialsRequired");
+      await inv.connect(pharm).dispenseSerialisedPrescribed(1, packs.secrets.slice(0, 3), packs.proofs.slice(0, 3), 1, c.secret, LEAF);
       expect((await rx.getPrescription(1)).dispensed).to.equal(3n);
       expect((await rx.getFills(1))[0].quantity).to.equal(3n);
       expect((await inv.getSerials(1)).used).to.equal(3n);
@@ -198,7 +200,7 @@ describe("Prescriptions", function () {
       const { inv, mfg, pharm } = await loadFixture(withPrescription);
       const packs = makeSerials(1, 4);
       await inv.connect(mfg).registerSerials(1, packs.root, 4, "bafkreilist");
-      await expect(inv.connect(pharm).dispenseSerialisedPrescribed(1, [packs.secrets[0]], [packs.proofs[0]], 1, claim().secret)).to.be.reverted;
+      await expect(inv.connect(pharm).dispenseSerialisedPrescribed(1, [packs.secrets[0]], [packs.proofs[0]], 1, claim().secret, LEAF)).to.be.reverted;
       expect((await inv.getSerials(1)).used).to.equal(0n);
     });
   });
@@ -212,7 +214,7 @@ describe("Prescriptions", function () {
       await expect(inv.connect(mfg).setPrescriptionOnly(1)).to.be.revertedWithCustomError(inv, "AlreadyPrescriptionOnly").withArgs(1);
 
       await expect(inv.connect(pharm).dispenseDrug(1, 1)).to.be.revertedWithCustomError(inv, "PrescriptionRequired").withArgs(1);
-      await inv.connect(pharm).dispensePrescribed(1, 1, 1, c.secret);
+      await inv.connect(pharm).dispensePrescribed(1, 1, 1, c.secret, LEAF);
       expect((await rx.getPrescription(1)).dispensed).to.equal(1n);
       // Other batches are unaffected.
       await inv.connect(pharm).dispenseDrug(2, 1);
