@@ -13,7 +13,8 @@ async function main() {
   const failures = await hre.run("test", { noCompile: false });
   console.log(`Test results written to ${path.relative(process.cwd(), out)}`);
   // A failing suite must still produce a report, so the page can show it.
-  process.exitCode = failures ? 1 : 0;
+  // Exit explicitly: snarkjs leaves worker threads that keep Node alive.
+  process.exit(failures ? 1 : 0);
 }
 
 main().catch((err) => {
