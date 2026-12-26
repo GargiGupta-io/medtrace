@@ -12,6 +12,7 @@ const { loadFixture, time } = require("@nomicfoundation/hardhat-toolbox/network-
 
 const { ethers } = hre;
 const { makeSerials } = require("../helpers/serials");
+const { deployPrescriptions, LEAF } = require("../helpers/zk");
 const role = (name) => ethers.id(name);
 const DAY = 86400;
 
@@ -339,7 +340,7 @@ describe("Integration: full batch lifecycle", function () {
     async function withDoctor() {
       const f = await system();
       const [, , , , , , , doctor] = await ethers.getSigners();
-      const rx = await ethers.deployContract("Prescriptions", [await f.registry.getAddress()]);
+      const rx = await deployPrescriptions(await f.registry.getAddress());
       await rx.setInventoryManager(await f.inventory.getAddress());
       await f.inventory.setPrescriptions(await rx.getAddress());
       await f.registry.registerParticipant(doctor.address, "Dr. Rao", "MCI-1", role("PRESCRIBER_ROLE"));
@@ -355,7 +356,7 @@ describe("Integration: full batch lifecycle", function () {
       const secret = ethers.hexlify(ethers.randomBytes(32));
       await rx.connect(doctor).issuePrescription("Paracetamol 500mg", 20, (await time.latest()) + 14 * DAY, ethers.keccak256(secret));
       await expect(inventory.connect(pharm).dispenseDrug(1, 20)).to.be.revertedWithCustomError(inventory, "PrescriptionRequired");
-      await inventory.connect(pharm).dispensePrescribed(1, 20, 1, secret);
+      await inventory.connect(pharm).dispensePrescribed(1, 20, 1, secret, LEAF);
 
       await inventory.connect(reg).flagRecall(1, "Impurity found");
       // What the patient's page does with only the prescription code:
