@@ -54,7 +54,26 @@ const toSolidity = (p) => ({
   c: [p.pi_c[0], p.pi_c[1]],
 });
 
+// Prescriptions needs the report verifier and the PoseidonT3 library linked in.
+async function prescriptionsFactory() {
+  const { ethers } = require("hardhat");
+  const poseidon = await ethers.deployContract("PoseidonT3");
+  const verifier = await ethers.deployContract("RecallReportVerifier");
+  const factory = await ethers.getContractFactory("Prescriptions", { libraries: { PoseidonT3: await poseidon.getAddress() } });
+  return { factory, verifier: await verifier.getAddress() };
+}
+
+async function deployPrescriptions(registry) {
+  const { factory, verifier } = await prescriptionsFactory();
+  const rx = await factory.deploy(registry, verifier);
+  await rx.waitForDeployment();
+  return rx;
+}
+
+// Any valid leaf, for tests that aren't about reports.
+const LEAF = 1n;
+
 // A random patient key in the field.
 const randomKey = () => BigInt("0x" + require("node:crypto").randomBytes(31).toString("hex"));
 
-module.exports = { DEPTH, FIELD, KIND, leafOf, nullifierOf, zeros, merkle, rootOf, proveReport, randomKey };
+module.exports = { prescriptionsFactory, deployPrescriptions, LEAF, DEPTH, FIELD, KIND, leafOf, nullifierOf, zeros, merkle, rootOf, proveReport, randomKey };
