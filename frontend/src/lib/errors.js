@@ -62,6 +62,12 @@ const MESSAGES = {
   PrescriptionRequired: (a) => `Batch #${a[0]} is prescription-only. Fill it against the patient's prescription.`,
   AlreadyPrescriptionOnly: (a) => `Batch #${a[0]} is already prescription-only.`,
   PrescriptionsNotSet: () => "Prescriptions aren't set up on this deployment.",
+  InvalidReportLeaf: () => "The prescription code didn't produce a valid report entry. Scan it again.",
+  ReportTreeFull: () => "The ledger's report list is full, so prescriptions can't be filled on this deployment any more.",
+  InvalidReportKind: () => "That isn't a kind of report the ledger accepts.",
+  UnknownReportRoot: () => "This report refers to a list of fills the ledger has never had. It isn't genuine.",
+  ReportAlreadyFiled: () => "This report is already on the ledger. Each prescription can send each kind of report about a batch once.",
+  InvalidReportProof: () => "The report's proof doesn't check out. It may have been altered.",
   InvalidStatusTransition: () => "That status change isn't allowed. A recall is final and can't be undone.",
 };
 
