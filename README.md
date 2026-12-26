@@ -266,17 +266,21 @@ For Sepolia, copy `.env.example` to `.env`, fill it in, then
 `npm run deploy:sepolia`. The script prints the Etherscan verify commands
 and writes `deployments/sepolia.json` for the frontend.
 
-**Live on Sepolia**, v2 since 27 Nov 2026, source verified on Etherscan:
+**Live on Sepolia**, v3 since 26 Dec 2026, source verified on Etherscan.
+v3 adds per-pack serial codes and prescriptions:
 
 | Contract | Address |
 |---|---|
-| DrugRegistry | [`0xA78150FA0f5a4BB5001D741aE5049a4DB62cc6B9`](https://sepolia.etherscan.io/address/0xA78150FA0f5a4BB5001D741aE5049a4DB62cc6B9#code) |
-| SupplyChain | [`0x2D55e712C8F5afe3DbB9A6768953f203942ab208`](https://sepolia.etherscan.io/address/0x2D55e712C8F5afe3DbB9A6768953f203942ab208#code) |
-| InventoryManager | [`0x46d4D18D9Ea800C1Ef7C6D7267479Ad0D8906BA2`](https://sepolia.etherscan.io/address/0x46d4D18D9Ea800C1Ef7C6D7267479Ad0D8906BA2#code) |
+| DrugRegistry | [`0x4967fBF1E1fb434B4B4dFaDA11E41f8de400F3B6`](https://sepolia.etherscan.io/address/0x4967fBF1E1fb434B4B4dFaDA11E41f8de400F3B6#code) |
+| SupplyChain | [`0x3612AF399A9a0e4c9B826eA51ffbf1c2A2E1F9f8`](https://sepolia.etherscan.io/address/0x3612AF399A9a0e4c9B826eA51ffbf1c2A2E1F9f8#code) |
+| InventoryManager | [`0x93654593529126D2755232DF82A7B16c9d01A99a`](https://sepolia.etherscan.io/address/0x93654593529126D2755232DF82A7B16c9d01A99a#code) |
+| Prescriptions | [`0xbD455669F2c8A20766d75063e37095DbeDd211B2`](https://sepolia.etherscan.io/address/0xbD455669F2c8A20766d75063e37095DbeDd211B2#code) |
 
-The v1 deployment of 29 Oct 2026 (DrugRegistry
-[`0x51743Bf5…7047`](https://sepolia.etherscan.io/address/0x51743Bf5173B42faeA13AC00Ded619021Bdd7047#code))
-is still on chain and readable, but the app no longer points at it.
+Older deployments are still on chain and readable, but the app no longer
+points at them: v2 of 27 Nov 2026 (DrugRegistry
+[`0xA78150FA…c6B9`](https://sepolia.etherscan.io/address/0xA78150FA0f5a4BB5001D741aE5049a4DB62cc6B9#code))
+and v1 of 29 Oct 2026 (DrugRegistry
+[`0x51743Bf5…7047`](https://sepolia.etherscan.io/address/0x51743Bf5173B42faeA13AC00Ded619021Bdd7047#code)).
 
 Demo data came from `npm run seed:sepolia`: five fictional participants
 marked "(demo)", one per role, and three batches whose certificates are demo
@@ -295,8 +299,8 @@ address, is fixed in v2.
 **Upgrades and redeploys.** The contracts aren't upgradeable, on purpose:
 nobody, including the admin, can swap the code under a recorded batch. The
 wiring between them is set once (`setSupplyChain`, `setInventoryManager`,
-each announced by an event), and InventoryManager's addresses are immutable
-and checked non-zero. A fix therefore means deploying all three again with
+`setPrescriptions`, each announced by an event), and InventoryManager's addresses are immutable
+and checked non-zero. A fix therefore means deploying all four again with
 `npm run deploy:sepolia`. The script writes a new `deployments/sepolia.json`,
 and the frontend follows it on its next build. Batches recorded on the old
 deployment stay readable there forever; they are not migrated. 
