@@ -19,6 +19,9 @@ coverage.json
 deployments/localhost*.json
 deployments/hardhat.json
 
+# ZK build intermediates (r1cs, powers of tau); the outputs are committed
+circuits/build/
+
 # Frontend
 frontend/node_modules/
 frontend/dist/
