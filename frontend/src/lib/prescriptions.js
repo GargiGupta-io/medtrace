@@ -1,24 +1,37 @@
-import { hexlify, keccak256, randomBytes } from "ethers";
+import { concat, hexlify, keccak256, randomBytes, toUtf8Bytes } from "ethers";
+import { FIELD } from "./zk.js";
 
 // A prescription's patient copy is a QR code holding its ID and a random
-// secret. The chain keeps only keccak256(secret), so whoever holds the code
-// (the patient, and the pharmacy they show it to) can fill it and see its
-// receipts; nobody else can, and no patient identity is ever stored.
+// patient code. Two values are derived from the code:
+//   - the claim secret, which a pharmacy reveals on chain to fill it. The
+//     chain keeps only keccak256(claim secret) until then.
+//   - the report key, which never goes on chain. Each fill records a hash of
+//     it, so the patient can later prove anonymously that they received a
+//     batch (see lib/zk.js).
+// Revealing the claim secret at a fill tells nobody the report key. Whoever
+// holds the code (the patient, and the pharmacy they show it to) can fill the
+// prescription and see its receipts. Nobody else can, and no patient identity
+// is ever stored.
+
+export const claimSecretOf = (code) => keccak256(concat([code, toUtf8Bytes("medtrace:claim")]));
+export const reportKeyOf = (code) => BigInt(keccak256(concat([code, toUtf8Bytes("medtrace:report")]))) % FIELD;
 
 export function newClaim() {
-  const secret = hexlify(randomBytes(32));
-  return { secret, hash: keccak256(secret) };
+  const code = hexlify(randomBytes(32));
+  return { code, hash: keccak256(claimSecretOf(code)) };
 }
 
-export const claimMatches = (secret, rx) => keccak256(secret).toLowerCase() === rx.claimHash.toLowerCase();
+export const claimMatches = (code, rx) => keccak256(claimSecretOf(code)).toLowerCase() === rx.claimHash.toLowerCase();
 
 // The link on the patient's copy: a public page, no wallet needed.
-export const rxUrl = (rxId, secret) => `${window.location.origin}${window.location.pathname}#/rx/${rxId}/${secret.slice(2)}`;
+export const rxUrl = (rxId, code) => `${window.location.origin}${window.location.pathname}#/rx/${rxId}/${code.slice(2)}`;
 
 // What a scanned or pasted prescription code holds, or null if it isn't one.
 export function rxFromText(text) {
   const m = text.trim().match(/#\/rx\/(\d+)\/([0-9a-fA-F]{64})\s*$/);
-  return m ? { rxId: BigInt(m[1]), secret: `0x${m[2].toLowerCase()}` } : null;
+  if (!m) return null;
+  const code = `0x${m[2].toLowerCase()}`;
+  return { rxId: BigInt(m[1]), code, secret: claimSecretOf(code), key: reportKeyOf(code) };
 }
 
 // Where a prescription stands right now, in words for the screen.
@@ -35,10 +48,10 @@ export function rxStatus(rx) {
 // if storage is cleared or blocked, the code exists only on the printout.
 const STORE = "medtrace.rxSecrets";
 
-export function rememberSecret(chainId, rxId, secret) {
+export function rememberSecret(chainId, rxId, code) {
   try {
     const all = JSON.parse(localStorage.getItem(STORE) || "{}");
-    all[`${chainId}:${rxId}`] = secret;
+    all[`${chainId}:${rxId}`] = code;
     localStorage.setItem(STORE, JSON.stringify(all));
   } catch {
     /* storage unavailable: the printout is the only copy */
