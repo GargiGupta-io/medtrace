@@ -746,6 +746,11 @@
         "internalType": "bytes32",
         "name": "claimSecret",
         "type": "bytes32"
+      },
+      {
+        "internalType": "uint256",
+        "name": "reportLeaf",
+        "type": "uint256"
       }
     ],
     "name": "dispensePrescribed",
@@ -802,6 +807,11 @@
         "internalType": "bytes32",
         "name": "claimSecret",
         "type": "bytes32"
+      },
+      {
+        "internalType": "uint256",
+        "name": "reportLeaf",
+        "type": "uint256"
       }
     ],
     "name": "dispenseSerialisedPrescribed",
