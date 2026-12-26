@@ -13,9 +13,23 @@ pragma solidity ^0.8.24;
 ///      if a batch is recalled, anyone holding the prescription code can see
 ///      that their medicine came from it.
 ///
+///      Anonymous recall reports. Each fill also appends a leaf,
+///      Poseidon(Poseidon(key), batchId), to a Merkle tree of depth
+///      REPORT_TREE_DEPTH. `key` is derived from the patient's QR code and never
+///      goes on chain. Later the patient can prove in zero knowledge
+///      (circuits/recall_report.circom) that one of the leaves is theirs and
+///      names a batch, and file a report about that batch ("I was given it",
+///      "I had a reaction") without revealing which prescription, fill or
+///      pharmacy it came from. The nullifier Poseidon(key, batchId, kind) stops
+///      the same prescription filing the same kind of report about the same
+///      batch twice. The pharmacy computes the leaf from the QR code; the
+///      contract can't check it, so a pharmacy could add leaves it controls,
+///      but only one per real fill it makes.
+///
 ///      Implement as:
 ///        contract Prescriptions is IPrescriptions, ReentrancyGuard
-///        constructor(address registry)
+///        constructor(address registry, address reportVerifier)
+///      with the PoseidonT3 library from poseidon-solidity linked in.
 interface IPrescriptions {
     struct Prescription {
         address prescriber;
@@ -42,6 +56,11 @@ interface IPrescriptions {
         uint256 indexed rxId, uint256 indexed batchId, address indexed pharmacy, uint256 quantity, uint256 remaining
     );
     event InventoryManagerSet(address inventoryManager);
+    /// @dev A fill's leaf entered the report tree. `root` is the tree's root
+    ///      after it, which becomes a valid root to prove against.
+    event ReportLeafAdded(uint256 indexed index, uint256 leaf, uint256 root);
+    /// @dev An anonymous report. Nothing in it links to a prescription.
+    event RecallReported(uint256 indexed batchId, uint8 indexed kind, uint256 nullifier);
 
     error ZeroAddress();
     error NotAdmin(address caller);
@@ -59,9 +78,23 @@ interface IPrescriptions {
     error WrongDrug(uint256 rxId, uint256 batchId);
     error OverPrescribed(uint256 rxId, uint256 remaining, uint256 requested);
     error CallerNotInventory(address caller);
+    /// @dev Zero, or not below the SNARK scalar field.
+    error InvalidReportLeaf();
+    error ReportTreeFull();
+    error InvalidReportKind(uint8 kind);
+    error UnknownReportRoot(uint256 root);
+    error ReportAlreadyFiled(uint256 nullifier);
+    error InvalidReportProof();
 
     /// @notice The longest a prescription can be valid for.
     function MAX_VALIDITY() external view returns (uint64);
+
+    /// @notice Report kinds: the patient was given the batch, or had a reaction to it.
+    function REPORT_RECEIVED() external view returns (uint8);
+    function REPORT_REACTION() external view returns (uint8);
+
+    /// @notice Height of the report tree: room for 2^16 fills.
+    function REPORT_TREE_DEPTH() external view returns (uint256);
 
     /// @notice Issue a prescription. PRESCRIBER role only, not while paused.
     /// @dev Reverts in order: Paused, NotPrescriber, InvalidPrescription.
@@ -78,9 +111,45 @@ interface IPrescriptions {
     ///         real dispense of `quantity` units from `batchId`.
     /// @dev Reverts in order: CallerNotInventory, PrescriptionNotFound,
     ///      PrescriptionIsCancelled, PrescriptionExpired, WrongClaim, WrongDrug,
-    ///      OverPrescribed.
-    function recordFill(uint256 rxId, bytes32 claimSecret, uint256 batchId, uint256 quantity, address pharmacy)
-        external;
+    ///      OverPrescribed, InvalidReportLeaf, ReportTreeFull.
+    function recordFill(
+        uint256 rxId,
+        bytes32 claimSecret,
+        uint256 batchId,
+        uint256 quantity,
+        address pharmacy,
+        uint256 reportLeaf
+    ) external;
+
+    /// @notice File an anonymous report about a batch. Anyone can submit it
+    ///         (the patient, or the regulator on their behalf): the proof is
+    ///         what counts, not the sender. Works while paused.
+    /// @param a, b, c  The Groth16 proof, in the verifier's argument order.
+    /// @dev Reverts in order: InvalidReportKind, UnknownReportRoot,
+    ///      ReportAlreadyFiled, InvalidReportProof.
+    function submitReport(
+        uint256 batchId,
+        uint8 kind,
+        uint256 root,
+        uint256 nullifier,
+        uint256[2] calldata a,
+        uint256[2][2] calldata b,
+        uint256[2] calldata c
+    ) external;
+
+    /// @notice The report tree's current root.
+    function reportRoot() external view returns (uint256);
+
+    /// @notice Whether `root` was the report tree's root after some fill.
+    function isKnownReportRoot(uint256 root) external view returns (bool);
+
+    /// @notice Leaves in the report tree so far.
+    function reportLeafCount() external view returns (uint256);
+
+    /// @notice Reports filed about a batch, by kind.
+    function reportCount(uint256 batchId, uint8 kind) external view returns (uint256);
+
+    function isNullifierUsed(uint256 nullifier) external view returns (bool);
 
     function getPrescription(uint256 rxId) external view returns (Prescription memory);
 
