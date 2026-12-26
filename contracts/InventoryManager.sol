@@ -206,7 +206,8 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         uint256 batchId,
         uint256 quantity,
         uint256 rxId,
-        bytes32 claimSecret
+        bytes32 claimSecret,
+        uint256 reportLeaf
     ) external override nonReentrant {
         _checkDispensable(batchId, quantity);
 
@@ -218,7 +219,7 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         _recordDispense(batchId, quantity);
 
         // Interaction last. Any prescription rule it breaks undoes the dispense.
-        rx.recordFill(rxId, claimSecret, batchId, quantity, msg.sender);
+        rx.recordFill(rxId, claimSecret, batchId, quantity, msg.sender, reportLeaf);
     }
 
     function setPrescriptionOnly(uint256 batchId) external override {
@@ -332,13 +333,14 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         bytes32[] calldata secrets,
         bytes32[][] calldata proofs,
         uint256 rxId,
-        bytes32 claimSecret
+        bytes32 claimSecret,
+        uint256 reportLeaf
     ) external override nonReentrant {
         _checkSerialised(batchId, secrets, proofs);
         IPrescriptions rx = _prescriptionsOrRevert();
         _dispenseSerials(batchId, secrets, proofs);
 
-        rx.recordFill(rxId, claimSecret, batchId, secrets.length, msg.sender);
+        rx.recordFill(rxId, claimSecret, batchId, secrets.length, msg.sender, reportLeaf);
     }
 
     function _checkSerialised(
