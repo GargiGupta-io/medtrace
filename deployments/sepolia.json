@@ -1,13 +1,15 @@
 {
   "network": "sepolia",
   "chainId": 11155111,
-  "deployedAt": "2026-12-26T13:52:13.211Z",
-  "deployedBlock": 12416780,
+  "deployedAt": "2026-12-26T15:17:37.352Z",
+  "deployedBlock": 12417175,
   "deployer": "0xabB249A7cC13429DD8B01605485bCF1c40C89D0F",
   "contracts": {
-    "DrugRegistry": "0x4967fBF1E1fb434B4B4dFaDA11E41f8de400F3B6",
-    "SupplyChain": "0x3612AF399A9a0e4c9B826eA51ffbf1c2A2E1F9f8",
-    "InventoryManager": "0x93654593529126D2755232DF82A7B16c9d01A99a",
-    "Prescriptions": "0xbD455669F2c8A20766d75063e37095DbeDd211B2"
+    "DrugRegistry": "0x9bD83707d2541b7eF87ffF7b3510C01caE465075",
+    "SupplyChain": "0x79966D49558F857DE2fE72C5C911004501d8dd7f",
+    "InventoryManager": "0x32d499A675489dD81A8E2f48a54d8ab0Ba965913",
+    "Prescriptions": "0x0a66a3395887306e04172b9Bb838A3c30120fa86",
+    "RecallReportVerifier": "0x5546Eb932c1a96B555BC6c886AF226d41Ecb4dE7",
+    "PoseidonT3": "0xfa552Ef83bacaC192672851722ddd58d4f36d8Dd"
   }
 }
