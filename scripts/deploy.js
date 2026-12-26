@@ -41,12 +41,24 @@ async function main() {
   const inventoryAddr = await inventory.getAddress();
   console.log(`InventoryManager  ${inventoryAddr}`);
 
-  // 4. Close the loop.
-  const prescriptions = await ethers.deployContract("Prescriptions", [registryAddr]);
+  // 4. Prescriptions, with the anonymous-report verifier and the Poseidon
+  //    hash library its report tree links against.
+  const poseidon = await ethers.deployContract("PoseidonT3");
+  await poseidon.waitForDeployment();
+  const poseidonAddr = await poseidon.getAddress();
+  const verifier = await ethers.deployContract("RecallReportVerifier");
+  await verifier.waitForDeployment();
+  const verifierAddr = await verifier.getAddress();
+  console.log(`PoseidonT3        ${poseidonAddr}`);
+  console.log(`ReportVerifier    ${verifierAddr}`);
+  const prescriptions = await ethers.deployContract("Prescriptions", [registryAddr, verifierAddr], {
+    libraries: { PoseidonT3: poseidonAddr },
+  });
   await prescriptions.waitForDeployment();
   const prescriptionsAddr = await prescriptions.getAddress();
   console.log(`Prescriptions     ${prescriptionsAddr}`);
 
+  // 5. Close the loop.
   await (await registry.setSupplyChain(supplyChainAddr)).wait();
   await (await registry.setInventoryManager(inventoryAddr)).wait();
   await (await supplyChain.setInventoryManager(inventoryAddr)).wait();
@@ -54,7 +66,7 @@ async function main() {
   await (await inventory.setPrescriptions(prescriptionsAddr)).wait();
   console.log("\nWired.");
 
-  // 5. Manifest for the frontend.
+  // 6. Manifest for the frontend.
   const { chainId } = await ethers.provider.getNetwork();
   const manifest = {
     network: network.name,
@@ -68,6 +80,8 @@ async function main() {
       SupplyChain: supplyChainAddr,
       InventoryManager: inventoryAddr,
       Prescriptions: prescriptionsAddr,
+      RecallReportVerifier: verifierAddr,
+      PoseidonT3: poseidonAddr,
     },
   };
   const out = path.join(__dirname, "..", "deployments", `${network.name}.json`);
@@ -80,7 +94,9 @@ async function main() {
     console.log(`  npx hardhat verify --network sepolia ${registryAddr} ${deployer.address}`);
     console.log(`  npx hardhat verify --network sepolia ${supplyChainAddr} ${registryAddr}`);
     console.log(`  npx hardhat verify --network sepolia ${inventoryAddr} ${registryAddr} ${supplyChainAddr}`);
-    console.log(`  npx hardhat verify --network sepolia ${prescriptionsAddr} ${registryAddr}`);
+    console.log(`  npx hardhat verify --network sepolia ${poseidonAddr}`);
+    console.log(`  npx hardhat verify --network sepolia ${verifierAddr}`);
+    console.log(`  npx hardhat verify --network sepolia --libraries <file exporting { PoseidonT3: "${poseidonAddr}" }> ${prescriptionsAddr} ${registryAddr} ${verifierAddr}`);
   }
 }
 
