@@ -230,7 +230,7 @@ export function PackDispenseModal({ batch, inventory, prescription, onClose, onD
     const proofs = good.map((p) => tree.tree.proof(p.commitment));
     tx.run(`Dispense ${good.length} pack${good.length === 1 ? "" : "s"}`, () =>
       prescription
-        ? inventory.dispenseSerialisedPrescribed(batch.id, secrets, proofs, prescription.rxId, prescription.secret)
+        ? inventory.dispenseSerialisedPrescribed(batch.id, secrets, proofs, prescription.rxId, prescription.secret, prescription.reportLeaf)
         : inventory.dispenseSerialised(batch.id, secrets, proofs)
     );
   };
