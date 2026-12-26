@@ -3,6 +3,7 @@ import { useTx } from "../hooks/useTx.js";
 import { toDate, units } from "../lib/format.js";
 import { batchStatus } from "../lib/ledger.js";
 import { claimMatches, rxFromText, rxStatus } from "../lib/prescriptions.js";
+import { leafOf } from "../lib/zk.js";
 import { isQuantity, quantityProblem } from "../lib/validate.js";
 import { Badge, Button, Card, Field, Modal, TxStatus, inputClass } from "./ui.jsx";
 import { QrScanner } from "./qr.jsx";
@@ -21,7 +22,7 @@ export function FillPrescription({ prescriptions, inventory, holdings, nameOf, o
       if (!code) return setFound({ error: "That isn't a prescription code." });
       try {
         const rx = await prescriptions.getPrescription(code.rxId);
-        if (!claimMatches(code.secret, rx)) return setFound({ error: `This code doesn't match prescription #${code.rxId}. It may have been altered.` });
+        if (!claimMatches(code.code, rx)) return setFound({ error: `This code doesn't match prescription #${code.rxId}. It may have been altered.` });
         setFound({ ...code, rx: rx.toObject() });
       } catch (e) {
         setFound({ error: e?.revert?.name === "PrescriptionNotFound" ? `There's no prescription #${code.rxId}.` : "Couldn't read the prescription. Try again." });
@@ -59,7 +60,7 @@ export function FillPrescription({ prescriptions, inventory, holdings, nameOf, o
 }
 
 function FillDialog({ found, inventory, holdings, nameOf, onClose, onDone }) {
-  const { rxId, secret, rx } = found;
+  const { rxId, secret, key, rx } = found;
   const status = rxStatus(rx);
   // Only batches of exactly this medicine that can still be dispensed.
   const matching = holdings.filter((b) => b.drugName === rx.drugName && !batchStatus(b).frozen && b.stock > 0n);
@@ -110,7 +111,7 @@ function FillDialog({ found, inventory, holdings, nameOf, onClose, onDone }) {
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!isQuantity(quantity, max)) return;
-                  tx.run("Fill prescription", () => inventory.dispensePrescribed(batch.id, BigInt(quantity), rxId, secret));
+                  tx.run("Fill prescription", () => inventory.dispensePrescribed(batch.id, BigInt(quantity), rxId, secret, leafOf(key, batch.id)));
                 }}
               >
                 <Field label="Units" hint={problem ? <span className="text-rose-700">{problem}</span> : `Up to ${units(max)}: ${units(status.remaining)} left on the prescription.`}>
@@ -134,7 +135,7 @@ function FillDialog({ found, inventory, holdings, nameOf, onClose, onDone }) {
         <PackDispenseModal
           batch={batch}
           inventory={inventory}
-          prescription={{ rxId, secret, remaining: status.remaining }}
+          prescription={{ rxId, secret, remaining: status.remaining, reportLeaf: leafOf(key, batch.id) }}
           onClose={() => setPacking(false)}
           onDone={onDone}
         />
