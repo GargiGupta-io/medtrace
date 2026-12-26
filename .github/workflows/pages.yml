@@ -20,6 +20,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # A hung step fails in minutes instead of GitHub's six-hour limit.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
