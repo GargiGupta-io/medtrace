@@ -4,6 +4,7 @@ import { blockTime, getContracts, queryAll, readMany } from "../lib/contracts.js
 import { isQuarantined, loadParticipants, makeNameOf } from "../lib/ledger.js";
 import { toDate, units } from "../lib/format.js";
 import { Badge, Card, inputClass } from "../components/ui.jsx";
+import { ReportCounts } from "../components/reports.jsx";
 
 // The public recall bulletin: every recall and every batch currently on hold,
 // newest first, for anyone. No wallet. Each notice says how many units are
@@ -50,7 +51,7 @@ export default function RecallsPage() {
       )}
       {r.recalls && (
         <Card title="Recalls" subtitle="Final. Recalled medicine can't be sold, moved or dispensed anywhere on the network.">
-          {recalls.length === 0 ? <p className="text-sm text-slate-500">{query ? "No recalls match." : "No recalls so far."}</p> : <Notices items={recalls} tone="red" label="Recalled" />}
+          {recalls.length === 0 ? <p className="text-sm text-slate-500">{query ? "No recalls match." : "No recalls so far."}</p> : <Notices items={recalls} tone="red" label="Recalled" prescriptions={r.prescriptions} />}
         </Card>
       )}
 
@@ -59,7 +60,7 @@ export default function RecallsPage() {
   );
 }
 
-function Notices({ items, tone, label }) {
+function Notices({ items, tone, label, prescriptions }) {
   return (
     <ul className="divide-y divide-slate-100">
       {items.map((n) => (
@@ -78,6 +79,7 @@ function Notices({ items, tone, label }) {
                 : `${units(n.progress.outstanding)} of ${units(n.progress.produced)} units still out there · ${units(n.progress.destroyed)} destroyed · ${units(n.progress.dispensed)} dispensed before the notice`}
             </p>
           )}
+          {prescriptions && <ReportCounts prescriptions={prescriptions} batchId={n.batchId} />}
         </li>
       ))}
     </ul>
@@ -86,7 +88,7 @@ function Notices({ items, tone, label }) {
 
 async function load(deployment) {
   const provider = readProvider();
-  const { registry, inventory } = getContracts(deployment, provider);
+  const { registry, inventory, prescriptions } = getContracts(deployment, provider);
   const from = deployment.deployedBlock ?? 0;
   const [participants, recallEvents, holdEvents] = await Promise.all([
     loadParticipants(registry, from),
@@ -124,5 +126,5 @@ async function load(deployment) {
     [...latestHold.values()].filter((e) => isQuarantined(byId[e.args.batchId.toString()])).map((e) => notice(e, false))
   );
   const newest = (a, b) => b.timestamp - a.timestamp;
-  return { recalls: recalls.sort(newest), holds: holds.sort(newest) };
+  return { recalls: recalls.sort(newest), holds: holds.sort(newest), prescriptions };
 }
