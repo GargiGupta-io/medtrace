@@ -169,8 +169,11 @@ interface IInventoryManager {
     /// @dev Same checks and order as dispenseDrug except PrescriptionRequired,
     ///      then PrescriptionsNotSet. After the stock moves, calls
     ///      Prescriptions.recordFill, whose checks (wrong drug, expired, wrong
-    ///      claim, over-prescribed...) revert the whole dispense.
-    function dispensePrescribed(uint256 batchId, uint256 quantity, uint256 rxId, bytes32 claimSecret) external;
+    ///      claim, over-prescribed...) revert the whole dispense. `reportLeaf`
+    ///      is passed through for the patient's anonymous recall reports (see
+    ///      IPrescriptions.recordFill).
+    function dispensePrescribed(uint256 batchId, uint256 quantity, uint256 rxId, bytes32 claimSecret, uint256 reportLeaf)
+        external;
 
     /// @notice Dispense against a prescription, pack by scanned pack.
     /// @dev dispenseSerialised's checks and order, then PrescriptionsNotSet,
@@ -180,7 +183,8 @@ interface IInventoryManager {
         bytes32[] calldata secrets,
         bytes32[][] calldata proofs,
         uint256 rxId,
-        bytes32 claimSecret
+        bytes32 claimSecret,
+        uint256 reportLeaf
     ) external;
 
     /// @notice One-time wiring to the Prescriptions contract. Admin only.
