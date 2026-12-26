@@ -7,6 +7,7 @@ import { Badge, Button, Card, Modal, Stat, inputClass } from "../components/ui.j
 import { RecallModal, TrailModal } from "../components/batch.jsx";
 import { PauseControl } from "../components/emergency.jsx";
 import { ForceReturnModal, HoldModal, RecallProgress } from "../components/safety.jsx";
+import { ReportCounts, SubmitReports } from "../components/reports.jsx";
 
 const FILTERS = ["All", "Active", "Expiring", "Expired", "On hold", "Recalled"];
 
@@ -158,6 +159,8 @@ export default function RegulatorDashboard({ wallet, profile, pause }) {
         )}
       </Card>
 
+      {wallet.contracts.prescriptions && <SubmitReports prescriptions={wallet.contracts.prescriptions} onDone={ledger.reload} />}
+
       <PauseControl registry={wallet.contracts.registry} pause={pause} canResume={false} />
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -175,6 +178,7 @@ export default function RegulatorDashboard({ wallet, profile, pause }) {
                     "{r.reason}" · by {nameOf(r.by)} · {toDate(r.timestamp)}
                   </p>
                   <RecallProgress batchId={r.batchId} inventory={wallet.contracts.inventory} refreshKey={ledger.loadedAt} />
+                  <ReportCounts batchId={r.batchId} prescriptions={wallet.contracts.prescriptions} refreshKey={ledger.loadedAt} />
                 </li>
               ))}
             </ul>
