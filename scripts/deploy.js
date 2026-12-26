@@ -94,9 +94,10 @@ async function main() {
     console.log(`  npx hardhat verify --network sepolia ${registryAddr} ${deployer.address}`);
     console.log(`  npx hardhat verify --network sepolia ${supplyChainAddr} ${registryAddr}`);
     console.log(`  npx hardhat verify --network sepolia ${inventoryAddr} ${registryAddr} ${supplyChainAddr}`);
-    console.log(`  npx hardhat verify --network sepolia ${poseidonAddr}`);
+    console.log(`  (libs.js: module.exports = { PoseidonT3: "${poseidonAddr}" };)`);
+    console.log(`  npx hardhat verify --network sepolia --contract poseidon-solidity/PoseidonT3.sol:PoseidonT3 ${poseidonAddr}`);
     console.log(`  npx hardhat verify --network sepolia ${verifierAddr}`);
-    console.log(`  npx hardhat verify --network sepolia --libraries <file exporting { PoseidonT3: "${poseidonAddr}" }> ${prescriptionsAddr} ${registryAddr} ${verifierAddr}`);
+    console.log(`  npx hardhat verify --network sepolia --libraries libs.js ${prescriptionsAddr} ${registryAddr} ${verifierAddr}`);
   }
 }
 
