@@ -77,8 +77,8 @@ function WritePrescription({ rx, drugs, chainId, onIssued }) {
   const tx = useTx((receipt) => {
     const ev = receipt.logs.map((l) => rx.interface.parseLog(l)).find((e) => e?.name === "PrescriptionIssued");
     if (!ev) return;
-    rememberSecret(chainId, ev.args.rxId, claim.current.secret);
-    onIssued({ rxId: ev.args.rxId, secret: claim.current.secret, drugName: ev.args.drugName });
+    rememberSecret(chainId, ev.args.rxId, claim.current.code);
+    onIssued({ rxId: ev.args.rxId, secret: claim.current.code, drugName: ev.args.drugName });
     setQuantity("");
   });
 
