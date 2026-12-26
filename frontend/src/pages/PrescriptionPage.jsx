@@ -3,13 +3,14 @@ import { deployments, NETWORKS, PUBLIC_CHAIN_ID, readProvider } from "../lib/con
 import { getContracts, queryAll, readMany } from "../lib/contracts.js";
 import { loadParticipants, makeNameOf } from "../lib/ledger.js";
 import { toDate, units } from "../lib/format.js";
-import { claimMatches, rxStatus } from "../lib/prescriptions.js";
+import { claimMatches, reportKeyOf, rxStatus } from "../lib/prescriptions.js";
 import { Badge, Card } from "../components/ui.jsx";
+import { PatientReports } from "../components/reports.jsx";
 
 // What a patient sees when they scan their prescription: what was prescribed,
 // exactly which batches they were given, and a clear warning if any of those
 // batches has since been recalled. No wallet, no account, no name on file.
-export default function PrescriptionPage({ rxId, secret }) {
+export default function PrescriptionPage({ rxId, code }) {
   const [r, setR] = useState({ loading: true });
   const deployment = deployments[PUBLIC_CHAIN_ID];
 
@@ -17,13 +18,13 @@ export default function PrescriptionPage({ rxId, secret }) {
     if (!deployment) return setR({ error: "The contracts aren't deployed yet." });
     let live = true;
     setR({ loading: true });
-    load(deployment, rxId, secret)
+    load(deployment, rxId, code)
       .then((x) => live && setR(x))
       .catch(() => live && setR({ error: "Couldn't reach the network. Try again in a moment." }));
     return () => {
       live = false;
     };
-  }, [deployment, rxId, secret]);
+  }, [deployment, rxId, code]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6">
@@ -37,12 +38,13 @@ export default function PrescriptionPage({ rxId, secret }) {
       {r.notFound && <Notice tone="red" title="Not a real prescription" text={`There's no prescription #${rxId} on the ledger. Check with whoever gave you this code.`} />}
       {r.mismatch && <Notice tone="red" title="This code doesn't match" text={`Prescription #${rxId} exists, but this code isn't its patient copy. It may have been altered.`} />}
       {r.rx && <Report r={r} rxId={rxId} />}
+      {r.rx && r.reports && <PatientReports prescriptions={r.prescriptions} fromBlock={r.from} reportKey={reportKeyOf(code)} fills={r.fills} />}
       <p className="text-xs text-slate-500">From {NETWORKS[PUBLIC_CHAIN_ID]?.name}.</p>
     </div>
   );
 }
 
-async function load(deployment, rxId, secret) {
+async function load(deployment, rxId, code) {
   const provider = readProvider();
   const { registry, inventory, prescriptions } = getContracts(deployment, provider);
   if (!prescriptions) return { unsupported: true };
@@ -53,7 +55,7 @@ async function load(deployment, rxId, secret) {
     if (e?.revert?.name === "PrescriptionNotFound") return { notFound: true };
     throw e;
   }
-  if (!claimMatches(secret, rx)) return { mismatch: true };
+  if (!claimMatches(code, rx)) return { mismatch: true };
 
   const from = deployment.deployedBlock ?? 0;
   const [fills, participants] = await Promise.all([prescriptions.getFills(rxId), loadParticipants(registry, from)]);
@@ -73,6 +75,10 @@ async function load(deployment, rxId, secret) {
     fills: [...fills].map((f) => ({ ...f.toObject(), recalled: recalledIds.has(String(f.batchId)) })),
     reasons,
     nameOf: makeNameOf(participants, deployment.contracts.SupplyChain),
+    prescriptions,
+    from,
+    // Anonymous reports arrived in v4; older deployments don't offer them.
+    reports: await prescriptions.reportLeafCount().then(() => true, () => false),
   };
 }
 
