@@ -18,9 +18,9 @@ const DAY = 86400;
 
 async function system() {
   const [admin, mfg, dist1, dist2, pharm, reg, stranger] = await ethers.getSigners();
-  const registry = await ethers.deployContract("DrugRegistry", [admin.address]);
-  const supply = await ethers.deployContract("SupplyChain", [await registry.getAddress()]);
-  const inventory = await ethers.deployContract("InventoryManager", [await registry.getAddress(), await supply.getAddress()]);
+  const registry = await ethers.deployContract("DrugRegistry", [admin.address, ethers.ZeroAddress]);
+  const supply = await ethers.deployContract("SupplyChain", [await registry.getAddress(), ethers.ZeroAddress]);
+  const inventory = await ethers.deployContract("InventoryManager", [await registry.getAddress(), await supply.getAddress(), ethers.ZeroAddress]);
   await registry.setSupplyChain(await supply.getAddress());
   await registry.setInventoryManager(await inventory.getAddress());
   await supply.setInventoryManager(await inventory.getAddress());
