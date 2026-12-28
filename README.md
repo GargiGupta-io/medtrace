@@ -195,6 +195,25 @@ These tighten the design in synopsis §7. The interfaces are the final word.
    the key message on another site can read their documents, which the
    message warns about. Attaching a document costs about 0.3M gas.
 
+12. **Cold-chain monitoring with signed data loggers (v5).** Insulin and
+   vaccines spoil outside 2–8 °C, and a recall after the fact is too late.
+   `ColdChain` lets a batch's manufacturer set its storage range once.
+   Loggers are registered to a participant, and each signs (EIP-712) a summary
+   of every logging window: lowest and highest reading, how many, and a hash
+   of the raw log, which the owner keeps. One signature an hour instead of one
+   per reading keeps it at about 104k gas a window. Anyone can carry a signed
+   summary on chain, so a gateway or relayer can do it. A window outside the
+   range is an excursion: it's recorded, and the contract puts the batch on
+   hold through InventoryManager with a regulator's standing, so the
+   manufacturer can't lift its own excursion (about 182k gas). Windows from
+   one logger can't overlap, which stops replays. A logger's owner must have
+   a stake in the batch (its maker, a holder, or the recipient of a consignment
+   of it), so nobody can hold a rival's batch from a logger that was never
+   near it. The verification page shows patients the record and a chart. In
+   the app, a browser can play a data logger for the demo. Limits: the
+   readings are only as honest as the logger hardware, and a dishonest holder
+   could still report a false excursion, though under their own name.
+
 ---
 
 ## Benchmarking with Hyperledger Caliper (Tarun, Sahil)
