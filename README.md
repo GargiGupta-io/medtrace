@@ -214,6 +214,27 @@ These tighten the design in synopsis §7. The interfaces are the final word.
    readings are only as honest as the logger hardware, and a dishonest holder
    could still report a false excursion, though under their own name.
 
+13. **Gasless calls through an ERC-2771 forwarder and a free relayer (v5).**
+   A pharmacist shouldn't need to buy ETH to dispense, and a patient
+   shouldn't need a wallet at all to report. Every contract trusts
+   `MedTraceForwarder` (OpenZeppelin's `ERC2771Forwarder`), fixed at
+   deployment so nobody can later swap in a forwarder that forges callers, and
+   reads the caller with `_msgSender()`. The app's `RelayedSigner`
+   (`frontend/src/lib/relay.js`) turns each transaction into an EIP-712
+   request the wallet signs for free. It first simulates the call as the
+   wallet, because the forwarder hides revert reasons, so errors still read
+   normally. It then posts the request to the relayer, a Cloudflare Worker
+   (`relayer/`, free tier) that submits it and pays. The relayer can't act
+   for anyone (the forwarder checks signature, nonce and deadline), so what it
+   guards is its own ETH: it relays only for registered participants and
+   admins, only to MedTrace contracts, only calls that succeed in simulation,
+   and at most 60 a day per signer. Patients' anonymous reports go to
+   `/report`, which checks the proof by simulating, at most 10 a day per
+   internet address. Limits: the relayer sees a reporting patient's IP
+   address (handing the report to someone else avoids that), and it is one
+   operator, though a down relayer only means paying your own fee (the
+   header's Gasless switch).
+
 ---
 
 ## Benchmarking with Hyperledger Caliper (Tarun, Sahil)
@@ -328,6 +349,26 @@ The hosted site reads the live Sepolia contracts from
 `deployments/sepolia.json`, and the benchmark from `caliper/results/`. The
 workflow also runs hourly to refresh the event index (design note 10); to
 build it locally, run `node scripts/build-index.mjs` in `frontend/`.
+
+### Gasless relayer
+
+`relayer/` is a Cloudflare Worker that pays for gasless calls (design note
+13). It runs on the free tier and needs a fresh wallet holding a little
+test ETH; that wallet is the only thing it can lose.
+
+```bash
+cd relayer && npm install
+npx wrangler login
+npx wrangler kv namespace create LIMITS     # put the id in wrangler.toml
+npx wrangler secret put RELAYER_KEY         # paste the relayer wallet's key
+npm run deploy                              # prints the Worker's URL
+```
+
+Then set the repository variable `RELAYER_URL` to that URL (Settings →
+Secrets and variables → Actions → Variables) and the site offers gasless on
+the next publish. Locally, put `VITE_RELAYER_URL=...` in `frontend/.env.local`.
+`GET /health` shows the relayer's address and balance. Set
+`WRANGLER_SEND_METRICS=false` to keep wrangler from sending usage telemetry.
 
 ## Deployment (Gargi)
 
