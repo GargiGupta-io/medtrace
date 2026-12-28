@@ -6,13 +6,6 @@ import { toDate } from "../lib/format.js";
 import { batchDocuments, documentKey, openDocument, publishedKeys, sealForReaders, wrapKey, unwrapKey } from "../lib/vault.js";
 import { Badge, Button, Field, TxStatus, inputClass } from "./ui.jsx";
 
-// The props a dashboard passes to TrailModal for documents, or null when the
-// deployment predates DocumentVault.
-export const docsFor = (wallet, ledger) =>
-  wallet.contracts?.vault
-    ? { vault: wallet.contracts.vault, signer: wallet.signer, address: wallet.address, participants: ledger.participants, fromBlock: wallet.deployment.deployedBlock ?? 0 }
-    : null;
-
 // Private paperwork on a batch (contracts/DocumentVault.sol). The file is
 // encrypted in this browser before it leaves; only the participants it's
 // shared with can open it. Everyone can see that a document exists, who
