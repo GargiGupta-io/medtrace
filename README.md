@@ -400,23 +400,50 @@ npm run deploy:local             # terminal 2
 ```
 
 For Sepolia, copy `.env.example` to `.env`, fill it in, then
-`npm run deploy:sepolia`. The script prints the Etherscan verify commands
-and writes `deployments/sepolia.json` for the frontend.
+`npm run deploy:sepolia`, `npm run verify:sepolia` and the seed below. It
+writes `deployments/sepolia.json` for the frontend. Base Sepolia works the same
+way (see the next section).
 
-**Live on Sepolia**, v4 since 26 Dec 2026, source verified on Etherscan.
-v4 adds anonymous recall reports (design note 9):
+**Live on two testnets, v5 since 28 Dec 2026, source verified on both
+explorers.** v5 adds encrypted documents, cold-chain monitoring and gasless
+calls (design notes 11–13). Every contract trusts its chain's forwarder.
+
+Ethereum Sepolia (from block 12429592):
 
 | Contract | Address |
 |---|---|
-| DrugRegistry | [`0x9bD83707d2541b7eF87ffF7b3510C01caE465075`](https://sepolia.etherscan.io/address/0x9bD83707d2541b7eF87ffF7b3510C01caE465075#code) |
-| SupplyChain | [`0x79966D49558F857DE2fE72C5C911004501d8dd7f`](https://sepolia.etherscan.io/address/0x79966D49558F857DE2fE72C5C911004501d8dd7f#code) |
-| InventoryManager | [`0x32d499A675489dD81A8E2f48a54d8ab0Ba965913`](https://sepolia.etherscan.io/address/0x32d499A675489dD81A8E2f48a54d8ab0Ba965913#code) |
-| Prescriptions | [`0x0a66a3395887306e04172b9Bb838A3c30120fa86`](https://sepolia.etherscan.io/address/0x0a66a3395887306e04172b9Bb838A3c30120fa86#code) |
-| RecallReportVerifier | [`0x5546Eb932c1a96B555BC6c886AF226d41Ecb4dE7`](https://sepolia.etherscan.io/address/0x5546Eb932c1a96B555BC6c886AF226d41Ecb4dE7#code) |
-| PoseidonT3 (library) | [`0xfa552Ef83bacaC192672851722ddd58d4f36d8Dd`](https://sepolia.etherscan.io/address/0xfa552Ef83bacaC192672851722ddd58d4f36d8Dd#code) |
+| DrugRegistry | [`0x0659fbEE6690ad1496d1AAc656eD6B5200BfF182`](https://sepolia.etherscan.io/address/0x0659fbEE6690ad1496d1AAc656eD6B5200BfF182#code) |
+| SupplyChain | [`0xA48D3b7c79E8896B850B3955b42c2e0c83dEBEeD`](https://sepolia.etherscan.io/address/0xA48D3b7c79E8896B850B3955b42c2e0c83dEBEeD#code) |
+| InventoryManager | [`0x92b297B7064146d3b241373572eD045CCefD7fE0`](https://sepolia.etherscan.io/address/0x92b297B7064146d3b241373572eD045CCefD7fE0#code) |
+| Prescriptions | [`0x906c7b7d386B614B6a7b41B73A23Fca552D9a973`](https://sepolia.etherscan.io/address/0x906c7b7d386B614B6a7b41B73A23Fca552D9a973#code) |
+| DocumentVault | [`0x42e4fcED96aD794c7EF91b4219bb58de9a9d0C17`](https://sepolia.etherscan.io/address/0x42e4fcED96aD794c7EF91b4219bb58de9a9d0C17#code) |
+| ColdChain | [`0x099E81bb7429179237519653dab7a3Cb27Dab255`](https://sepolia.etherscan.io/address/0x099E81bb7429179237519653dab7a3Cb27Dab255#code) |
+| MedTraceForwarder | [`0x7CD7e6Ca9fbDE068e0C83c9d43c3e6fEf85aF5e9`](https://sepolia.etherscan.io/address/0x7CD7e6Ca9fbDE068e0C83c9d43c3e6fEf85aF5e9#code) |
+| RecallReportVerifier | [`0xBF548433674A3114D713A37DF8A1C5c047bA89A6`](https://sepolia.etherscan.io/address/0xBF548433674A3114D713A37DF8A1C5c047bA89A6#code) |
+| PoseidonT3 (library) | [`0x8E4Fd5f29812c6687736DAD280BD8cdbD3a9ea3F`](https://sepolia.etherscan.io/address/0x8E4Fd5f29812c6687736DAD280BD8cdbD3a9ea3F#code) |
+
+Base Sepolia, layer 2 (from block 77677690):
+
+| Contract | Address |
+|---|---|
+| DrugRegistry | [`0xA4240e03bBAd7c5b9F96329E025e6D2E402E78c2`](https://sepolia.basescan.org/address/0xA4240e03bBAd7c5b9F96329E025e6D2E402E78c2#code) |
+| SupplyChain | [`0xf22BcDF94574cF065Ea3ae993F01f583366A35d9`](https://sepolia.basescan.org/address/0xf22BcDF94574cF065Ea3ae993F01f583366A35d9#code) |
+| InventoryManager | [`0xd83D39cF70Bf2217DFF527525DAF45473255938A`](https://sepolia.basescan.org/address/0xd83D39cF70Bf2217DFF527525DAF45473255938A#code) |
+| Prescriptions | [`0x2c0D336c0986426048653a195A9c1D0B6EC92d09`](https://sepolia.basescan.org/address/0x2c0D336c0986426048653a195A9c1D0B6EC92d09#code) |
+| DocumentVault | [`0xb0015eB0840fA040A8f080De3CD9AADab545b870`](https://sepolia.basescan.org/address/0xb0015eB0840fA040A8f080De3CD9AADab545b870#code) |
+| ColdChain | [`0xd84a3A23c77F30659D7C654212Cf4D97A4E8F189`](https://sepolia.basescan.org/address/0xd84a3A23c77F30659D7C654212Cf4D97A4E8F189#code) |
+| MedTraceForwarder | [`0x51743Bf5173B42faeA13AC00Ded619021Bdd7047`](https://sepolia.basescan.org/address/0x51743Bf5173B42faeA13AC00Ded619021Bdd7047#code) |
+| RecallReportVerifier | [`0x9Fe1F93e460f3434258f16a760Fb16CB928A1862`](https://sepolia.basescan.org/address/0x9Fe1F93e460f3434258f16a760Fb16CB928A1862#code) |
+| PoseidonT3 (library) | [`0xd28079F2135feC460DA19591c539A075c6021C7C`](https://sepolia.basescan.org/address/0xd28079F2135feC460DA19591c539A075c6021C7C#code) |
+
+The gasless relayer and risk briefings run at
+`https://medtrace-relayer.medtrace-relayer.workers.dev` (`/health` shows
+its balance on each chain).
 
 Older deployments are still on chain and readable, but the app no longer
-points at them: v3 of 26 Dec 2026, earlier the same day (DrugRegistry
+points at them: v4 of 26 Dec 2026 (DrugRegistry
+[`0x9bD83707…5075`](https://sepolia.etherscan.io/address/0x9bD83707d2541b7eF87ffF7b3510C01caE465075#code)),
+v3 from earlier the same day (DrugRegistry
 [`0x4967fBF1…3B6`](https://sepolia.etherscan.io/address/0x4967fBF1E1fb434B4B4dFaDA11E41f8de400F3B6#code)),
 v2 of 27 Nov 2026 (DrugRegistry
 [`0xA78150FA…c6B9`](https://sepolia.etherscan.io/address/0xA78150FA0f5a4BB5001D741aE5049a4DB62cc6B9#code))
@@ -426,7 +453,9 @@ and v1 of 29 Oct 2026 (DrugRegistry
 Demo data came from `npm run seed:sepolia`: five fictional participants
 marked "(demo)", one per role, and three batches whose certificates are demo
 PDFs on IPFS. Batch 1 went through three custody hops and was partly
-dispensed, batch 2 is in transit, and batch 3 was recalled. The participants'
+dispensed, batch 2 is in transit, and batch 3, insulin, was put on hold by
+its data logger's excursion and then recalled. Both testnets have the same
+demo, under the same five demo wallets. The participants'
 test-wallet keys are in `.env.demo-wallets.json` (gitignored); import one
 into MetaMask to use that dashboard.
 
