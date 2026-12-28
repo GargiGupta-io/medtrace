@@ -18,6 +18,8 @@
     "deploy:base-sepolia": "hardhat --config hardhat.config.js run scripts/deploy.js --network baseSepolia",
     "clean": "hardhat --config hardhat.config.js clean",
     "seed:local": "hardhat --config hardhat.config.js run scripts/seed.js --network localhost",
+    "verify:sepolia": "hardhat --config hardhat.config.js run scripts/verify.js --network sepolia",
+    "verify:base-sepolia": "hardhat --config hardhat.config.js run scripts/verify.js --network baseSepolia",
     "seed:sepolia": "hardhat --config hardhat.config.js run scripts/seed-sepolia.js --network sepolia",
     "seed:base-sepolia": "hardhat --config hardhat.config.js run scripts/seed-sepolia.js --network baseSepolia",
     "upload:cert": "node scripts/upload-certificate.js",
