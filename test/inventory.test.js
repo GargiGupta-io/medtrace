@@ -32,9 +32,8 @@ describe("InventoryManager", function () {
       scAccount
     );
 
-    const inv = await ethers.deployContract(
-      "InventoryManager",
-      [await registry.getAddress(), scAccount.address],
+    const inv = await ethers.deployContract("InventoryManager",
+      [await registry.getAddress(), scAccount.address, ethers.ZeroAddress],
       scAccount
     );
 
@@ -644,8 +643,8 @@ describe("InventoryManager", function () {
     it("refuses a zero registry or supply chain address", async function () {
       const [, other] = await ethers.getSigners();
       const factory = await ethers.getContractFactory("InventoryManager");
-      await expect(factory.deploy(ZERO, other.address)).to.be.revertedWithCustomError(factory, "ZeroAddress");
-      await expect(factory.deploy(other.address, ZERO)).to.be.revertedWithCustomError(factory, "ZeroAddress");
+      await expect(factory.deploy(ZERO, other.address, ZERO)).to.be.revertedWithCustomError(factory, "ZeroAddress");
+      await expect(factory.deploy(other.address, ZERO, ZERO)).to.be.revertedWithCustomError(factory, "ZeroAddress");
     });
   });
 
