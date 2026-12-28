@@ -36,3 +36,23 @@ jobs:
 
       - run: npm ci
       - run: npm run build
+
+  relayer:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: relayer
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: relayer/package-lock.json
+
+      - run: npm ci
+      # Bundles the Worker as Cloudflare would, without an account.
+      - run: npx wrangler deploy --dry-run --outdir dist
