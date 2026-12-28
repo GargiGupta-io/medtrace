@@ -36,6 +36,8 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
 
     /// @notice The Prescriptions contract. Set once after deployment.
     IPrescriptions public prescriptions;
+    /// @inheritdoc IInventoryManager
+    address public coldChain;
     mapping(uint256 => bool) private prescriptionOnly;
 
     /// @dev Both addresses are immutable, so a mistake here can only be fixed
@@ -252,6 +254,23 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         emit PrescriptionsSet(prescriptions_);
     }
 
+    function setColdChain(address coldChain_) external override {
+        if (!registry.hasRole(Roles.ADMIN, msg.sender)) {
+            revert NotAdmin(msg.sender);
+        }
+
+        if (coldChain_ == address(0)) {
+            revert ZeroAddress();
+        }
+
+        if (coldChain != address(0)) {
+            revert AddressAlreadySet();
+        }
+
+        coldChain = coldChain_;
+        emit ColdChainSet(coldChain_);
+    }
+
     function isPrescriptionOnly(
         uint256 batchId
     ) external view override returns (bool) {
@@ -418,7 +437,10 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         uint256 batchId,
         string calldata reason
     ) external override nonReentrant {
-        bool isRegulator = registry.hasRole(Roles.REGULATOR, msg.sender);
+        // A cold-chain hold has a regulator's standing: the manufacturer
+        // can't wave away its own excursion.
+        bool isRegulator = registry.hasRole(Roles.REGULATOR, msg.sender) ||
+            (msg.sender == coldChain && coldChain != address(0));
         if (!isRegulator && !_isOwnManufacturer(batchId)) {
             revert NotAuthorisedToQuarantine(msg.sender);
         }
