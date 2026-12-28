@@ -1,11 +1,14 @@
 name: Publish website
 
 # Builds the frontend with a fresh developer report (tests, coverage,
-# deployments) and publishes it to GitHub Pages on every push to main.
+# deployments) and event index, and publishes it to GitHub Pages on every
+# push to main. It also runs hourly so the event index keeps up with the chain.
 
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "23 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -36,6 +39,11 @@ jobs:
 
       - run: npm ci
         working-directory: frontend
+      # Starts from the published index, so only new blocks are read.
+      - run: node scripts/build-index.mjs
+        working-directory: frontend
+        env:
+          INDEX_BASE: https://gargigupta-io.github.io/medtrace/
       - run: npm run build
         working-directory: frontend
 
