@@ -31,6 +31,8 @@ const VERSION = 1;
 // 1,400 blocks per log query.
 const RPC = {
   11155111: { url: process.env.SEPOLIA_ARCHIVE_RPC || "https://sepolia.gateway.tenderly.co", chunk: 1399 },
+  // On Base Sepolia, publicnode keeps old logs and allows 10,000 blocks a query.
+  84532: { url: process.env.BASE_SEPOLIA_ARCHIVE_RPC || "https://base-sepolia-rpc.publicnode.com", chunk: 9999 },
 };
 
 async function previous(chainId, addresses, fromBlock) {
