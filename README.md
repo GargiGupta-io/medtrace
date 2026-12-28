@@ -161,6 +161,21 @@ These tighten the design in synopsis §7. The interfaces are the final word.
    and a report costs about 0.29M. The generated verifier is GPL-3.0, from
    snarkjs's template.
 
+10. **A static event index instead of an indexing service.** Pages build
+   their state from contract events, and the free public read RPC
+   (publicnode) keeps logs for only the last few thousand blocks, so the
+   public pages lost the history within a day of a deploy.
+   `frontend/scripts/build-index.mjs` reads every event once from a keyless
+   archive endpoint (Tenderly's public gateway, 1,400 blocks a query), with
+   each block's timestamp, and writes `public/index/<chainId>.json`. CI
+   rebuilds it on every push and every hour, starting from the published copy
+   so it only reads the new blocks. The site loads the index first and asks
+   the RPC only for blocks after it: one or two requests instead of dozens.
+   Only blocks 12 or more below the tip go in, so a reorganisation can't leave
+   a stale event. No account, server or subgraph to keep running; the cost is
+   up to an hour before a new event moves from "read live" to "indexed",
+   which the site doesn't notice.
+
 ---
 
 ## Benchmarking with Hyperledger Caliper (Tarun, Sahil)
@@ -272,7 +287,9 @@ its numbers are always those of the published commit. To see it locally, run
 `npm run report` in the repo root, then start the frontend and open `#/dev`.
 
 The hosted site reads the live Sepolia contracts from
-`deployments/sepolia.json`, and the benchmark from `caliper/results/`.
+`deployments/sepolia.json`, and the benchmark from `caliper/results/`. The
+workflow also runs hourly to refresh the event index (design note 10); to
+build it locally, run `node scripts/build-index.mjs` in `frontend/`.
 
 ## Deployment (Gargi)
 
