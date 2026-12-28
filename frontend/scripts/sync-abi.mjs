@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..", "..");
-const names = ["IDrugRegistry", "ISupplyChain", "IInventoryManager", "IPrescriptions"];
+const names = ["IDrugRegistry", "ISupplyChain", "IInventoryManager", "IPrescriptions", "IDocumentVault"];
 
 for (const name of names) {
   const artifact = path.join(root, "artifacts", "contracts", "interfaces", `${name}.sol`, `${name}.json`);
