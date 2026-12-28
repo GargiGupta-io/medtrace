@@ -15,11 +15,15 @@ for (const [file, m] of Object.entries(manifests)) {
 
 export const LOCAL_CHAIN_ID = 31337;
 export const SEPOLIA_CHAIN_ID = 11155111;
+// Base Sepolia: an OP Stack rollup (layer 2) settling to Sepolia. Fees are a
+// fraction of Sepolia's, which matters for the 0.9M-gas prescription fills.
+export const BASE_SEPOLIA_CHAIN_ID = 84532;
 export const LOCAL_RPC = "http://127.0.0.1:8545";
 
 export const NETWORKS = {
   [LOCAL_CHAIN_ID]: { name: "Local Hardhat", short: "Local" },
   [SEPOLIA_CHAIN_ID]: { name: "Ethereum Sepolia", short: "Sepolia", explorer: "https://sepolia.etherscan.io" },
+  [BASE_SEPOLIA_CHAIN_ID]: { name: "Base Sepolia (layer 2)", short: "Base Sepolia", explorer: "https://sepolia.basescan.org", rpc: "https://sepolia.base.org" },
 };
 
 // A link to a transaction on the network's block explorer, if it has one.
@@ -36,6 +40,7 @@ export const hasLocalDeployment = Boolean(deployments[LOCAL_CHAIN_ID]);
 const READ_RPC = {
   [LOCAL_CHAIN_ID]: LOCAL_RPC,
   [SEPOLIA_CHAIN_ID]: import.meta.env.VITE_SEPOLIA_READ_RPC || "https://ethereum-sepolia-rpc.publicnode.com",
+  [BASE_SEPOLIA_CHAIN_ID]: import.meta.env.VITE_BASE_SEPOLIA_READ_RPC || "https://base-sepolia-rpc.publicnode.com",
 };
 
 // The network the public page reads: the live Sepolia deployment once it
