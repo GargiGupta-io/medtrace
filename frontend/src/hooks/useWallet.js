@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrowserProvider, JsonRpcProvider } from "ethers";
-import { deployments, LOCAL_CHAIN_ID, LOCAL_RPC } from "../lib/config.js";
+import { deployments, LOCAL_CHAIN_ID, LOCAL_RPC, NETWORKS } from "../lib/config.js";
 import { getContracts } from "../lib/contracts.js";
 import { RelayedSigner, relayerHealth } from "../lib/relay.js";
 
@@ -116,10 +116,13 @@ export function useWallet() {
     try {
       await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] });
     } catch (e) {
-      if (e?.code === 4902 && chainId === LOCAL_CHAIN_ID) {
+      // 4902: the wallet doesn't know the network yet, so offer to add it.
+      const rpc = chainId === LOCAL_CHAIN_ID ? LOCAL_RPC : NETWORKS[chainId]?.rpc;
+      if (e?.code === 4902 && rpc) {
+        const explorer = NETWORKS[chainId]?.explorer;
         await window.ethereum.request({
           method: "wallet_addEthereumChain",
-          params: [{ chainId: hex, chainName: "Hardhat Local", rpcUrls: [LOCAL_RPC], nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 } }],
+          params: [{ chainId: hex, chainName: chainId === LOCAL_CHAIN_ID ? "Hardhat Local" : NETWORKS[chainId].name, rpcUrls: [rpc], nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, ...(explorer ? { blockExplorerUrls: [explorer] } : {}) }],
         });
       } else {
         setError(e?.message);
