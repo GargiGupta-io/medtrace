@@ -68,6 +68,18 @@ const MESSAGES = {
   UnknownReportRoot: () => "This report refers to a list of fills the ledger has never had. It isn't genuine.",
   ReportAlreadyFiled: () => "This report is already on the ledger. Each prescription can send each kind of report about a batch once.",
   InvalidReportProof: () => "The report's proof doesn't check out. It may have been altered.",
+  NotActiveParticipant: (a) => `${short(a[0])} isn't an active participant, so it can't hold private documents.`,
+  InvalidPublicKey: () => "That document key isn't valid. Set it up again.",
+  EmptyCid: () => "The document didn't upload. Try again.",
+  KindTooLong: () => "The document type is too long. Keep it to 32 characters.",
+  EmptyContentHash: () => "The document is missing its fingerprint. Try again.",
+  NoReaders: () => "Choose at least one person who can read it.",
+  TooManyReaders: () => "A document can be shared with up to 20 participants at a time.",
+  NoEncryptionKey: (a) => `${short(a[0])} hasn't set up a document key yet, so nothing can be encrypted for them.`,
+  InvalidWrappedKey: () => "A reader's key didn't encrypt properly. Try again.",
+  AlreadyShared: (a) => `${short(a[1])} can already read this document.`,
+  DocumentNotFound: (a) => `Document #${a[0]} doesn't exist.`,
+  NotUploader: () => "Only the participant who attached a document can share it.",
   InvalidStatusTransition: () => "That status change isn't allowed. A recall is final and can't be undone.",
 };
 
