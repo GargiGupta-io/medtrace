@@ -86,6 +86,7 @@ interface IInventoryManager {
     event SerialsWithdrawn(uint256 indexed batchId);
     event PrescriptionOnlySet(uint256 indexed batchId);
     event PrescriptionsSet(address prescriptions);
+    event ColdChainSet(address coldChain);
     event SerialDispensed(uint256 indexed batchId, bytes32 indexed commitment, address indexed pharmacy);
     event StockDestroyed(uint256 indexed batchId, address indexed holder, uint256 quantity, string reason);
 
@@ -191,6 +192,14 @@ interface IInventoryManager {
     /// @dev Reverts in order: NotAdmin, ZeroAddress, AddressAlreadySet.
     function setPrescriptions(address prescriptions) external;
 
+    /// @notice One-time wiring to the ColdChain contract (v5), which may put a
+    ///         batch on hold when a data logger records an excursion. Its holds
+    ///         count as a regulator's: only a regulator can lift them.
+    /// @dev Admin only. Reverts in order: NotAdmin, ZeroAddress, AddressAlreadySet.
+    function setColdChain(address coldChain) external;
+
+    function coldChain() external view returns (address);
+
     function isPrescriptionOnly(uint256 batchId) external view returns (bool);
 
     /// @notice Take a batch's pack codes back, for when the code file was lost
@@ -220,7 +229,8 @@ interface IInventoryManager {
 
     /// @notice Put a batch on hold while a suspected problem is investigated.
     /// @dev Same freeze as a recall (no transfers, no dispensing) but it can
-    ///      be lifted. Caller: the batch's active manufacturer, or a regulator.
+    ///      be lifted. Caller: the batch's active manufacturer, a regulator, or
+    ///      the ColdChain contract (whose holds only a regulator can lift).
     ///      Calls registry.setBatchStatus(batchId, Quarantined), emits BatchQuarantined.
     ///      Reverts in order: NotAuthorisedToQuarantine, BatchIsRecalled, AlreadyQuarantined.
     function quarantineBatch(uint256 batchId, string calldata reason) external;
