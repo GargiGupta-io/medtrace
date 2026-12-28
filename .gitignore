@@ -22,6 +22,11 @@ deployments/hardhat.json
 # ZK build intermediates (r1cs, powers of tau); the outputs are committed
 circuits/build/
 
+# Relayer (Cloudflare Worker): local state and dry-run bundles
+relayer/.wrangler/
+relayer/dist/
+relayer/.dev.vars
+
 # Frontend
 frontend/node_modules/
 frontend/dist/
