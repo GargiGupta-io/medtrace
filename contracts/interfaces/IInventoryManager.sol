@@ -8,7 +8,7 @@ pragma solidity ^0.8.24;
 ///
 ///      Implement as:
 ///        contract InventoryManager is IInventoryManager, ReentrancyGuard
-///        constructor(address registry, address supplyChain)
+///        constructor(address registry, address supplyChain, address trustedForwarder)
 ///      Both addresses are immutable and checked non-zero (ZeroAddress). There
 ///      is no upgrade path: a fix means redeploying all three contracts and
 ///      pointing the app at the new deployment manifest.
