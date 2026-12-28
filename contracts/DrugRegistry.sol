@@ -4,11 +4,13 @@ pragma solidity ^0.8.24;
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 import {IAccessControl} from "@openzeppelin/contracts/access/IAccessControl.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {ERC2771Context} from "@openzeppelin/contracts/metatx/ERC2771Context.sol";
+import {Context} from "@openzeppelin/contracts/utils/Context.sol";
 import {IDrugRegistry} from "./interfaces/IDrugRegistry.sol";
 import {ISupplyChain} from "./interfaces/ISupplyChain.sol";
 import {Roles} from "./libraries/Roles.sol";
 
-contract DrugRegistry is IDrugRegistry, AccessControl, ReentrancyGuard {
+contract DrugRegistry is IDrugRegistry, AccessControl, ReentrancyGuard, ERC2771Context {
     mapping(address => Participant) private participants;
     mapping(uint256 => Batch) private batches;
 
@@ -29,9 +31,23 @@ contract DrugRegistry is IDrugRegistry, AccessControl, ReentrancyGuard {
     uint256 internal constant MAX_COMPOSITION_BYTES = 256;
     uint256 internal constant MAX_CID_BYTES = 100;
 
-    constructor(address admin) {
+    constructor(address admin, address trustedForwarder) ERC2771Context(trustedForwarder) {
         if (admin == address(0)) revert ZeroAddress();
         _grantRole(Roles.ADMIN, admin);
+    }
+
+    // Gasless calls (ERC-2771): AccessControl and this contract both see the
+    // signer of a forwarded request as the caller.
+    function _msgSender() internal view override(Context, ERC2771Context) returns (address) {
+        return ERC2771Context._msgSender();
+    }
+
+    function _msgData() internal view override(Context, ERC2771Context) returns (bytes calldata) {
+        return ERC2771Context._msgData();
+    }
+
+    function _contextSuffixLength() internal view override(Context, ERC2771Context) returns (uint256) {
+        return ERC2771Context._contextSuffixLength();
     }
 
     // ----------------------------------------------------------------- wiring
@@ -128,21 +144,21 @@ contract DrugRegistry is IDrugRegistry, AccessControl, ReentrancyGuard {
             batchId: batchId,
             drugName: drugName,
             composition: composition,
-            manufacturer: msg.sender,
+            manufacturer: _msgSender(),
             mfgDate: mfgDate,
             expiryDate: expiryDate,
             quantity: quantity,
             ipfsHash: ipfsHash,
             status: BatchStatus.Active
         });
-        emit BatchRegistered(batchId, msg.sender, drugName, quantity, expiryDate);
+        emit BatchRegistered(batchId, _msgSender(), drugName, quantity, expiryDate);
 
         // Interaction last: every state change above is already done.
-        supplyChain.initialiseCustody(batchId, msg.sender, quantity);
+        supplyChain.initialiseCustody(batchId, _msgSender(), quantity);
     }
 
     function setBatchStatus(uint256 batchId, BatchStatus status) external {
-        if (msg.sender != inventoryManager) revert CallerNotInventory(msg.sender);
+        if (_msgSender() != inventoryManager) revert CallerNotInventory(_msgSender());
         if (!batchExists(batchId)) revert BatchNotFound(batchId);
 
         BatchStatus current = batches[batchId].status;
@@ -158,7 +174,7 @@ contract DrugRegistry is IDrugRegistry, AccessControl, ReentrancyGuard {
         if (account == address(0)) revert ZeroAddress();
         if (hasRole(Roles.ADMIN, account)) revert AlreadyRegistered(account);
         adminProposed[account] = true;
-        emit AdminProposed(account, msg.sender);
+        emit AdminProposed(account, _msgSender());
     }
 
     function cancelAdminProposal(address account) external onlyRole(Roles.ADMIN) {
@@ -168,9 +184,9 @@ contract DrugRegistry is IDrugRegistry, AccessControl, ReentrancyGuard {
     }
 
     function acceptAdmin() external {
-        if (!adminProposed[msg.sender]) revert NoAdminProposal(msg.sender);
-        delete adminProposed[msg.sender];
-        _grantRole(Roles.ADMIN, msg.sender);
+        if (!adminProposed[_msgSender()]) revert NoAdminProposal(_msgSender());
+        delete adminProposed[_msgSender()];
+        _grantRole(Roles.ADMIN, _msgSender());
     }
 
     function isAdminProposed(address account) external view returns (bool) {
@@ -180,19 +196,19 @@ contract DrugRegistry is IDrugRegistry, AccessControl, ReentrancyGuard {
     // ------------------------------------------------------------------- pause
 
     function pause(string calldata reason) external {
-        if (!hasRole(Roles.ADMIN, msg.sender) && !hasRole(Roles.REGULATOR, msg.sender)) {
-            revert NotAuthorisedToPause(msg.sender);
+        if (!hasRole(Roles.ADMIN, _msgSender()) && !hasRole(Roles.REGULATOR, _msgSender())) {
+            revert NotAuthorisedToPause(_msgSender());
         }
         if (paused) revert Paused();
         paused = true;
-        emit SystemPaused(msg.sender, reason);
+        emit SystemPaused(_msgSender(), reason);
     }
 
     function unpause() external {
-        if (!hasRole(Roles.ADMIN, msg.sender)) revert NotAuthorisedToPause(msg.sender);
+        if (!hasRole(Roles.ADMIN, _msgSender())) revert NotAuthorisedToPause(_msgSender());
         if (!paused) revert NotPaused();
         paused = false;
-        emit SystemUnpaused(msg.sender);
+        emit SystemUnpaused(_msgSender());
     }
 
     // ---------------------------------------------------- role lockdown (v2)
