@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {ERC2771Context} from "@openzeppelin/contracts/metatx/ERC2771Context.sol";
 import {ISupplyChain} from "./interfaces/ISupplyChain.sol";
 import {IDrugRegistry} from "./interfaces/IDrugRegistry.sol";
 import {IInventoryManager} from "./interfaces/IInventoryManager.sol";
@@ -13,7 +14,7 @@ import {Roles} from "./libraries/Roles.sol";
 ///         decides whether a move is allowed and holds units in escrow
 ///         while they are in transit.
 /// @dev Owner: Pranav Arora. Spec: contracts/interfaces/ISupplyChain.sol.
-contract SupplyChain is ISupplyChain, ReentrancyGuard {
+contract SupplyChain is ISupplyChain, ReentrancyGuard, ERC2771Context {
     /// @inheritdoc ISupplyChain
     uint64 public constant TRANSFER_TTL = 30 days;
 
@@ -34,7 +35,7 @@ contract SupplyChain is ISupplyChain, ReentrancyGuard {
     mapping(uint256 => address[]) private pendingRecipients;
     mapping(uint256 => mapping(address => uint256)) private pendingSlot;
 
-    constructor(address registry_) {
+    constructor(address registry_, address trustedForwarder) ERC2771Context(trustedForwarder) {
         if (registry_ == address(0)) revert ZeroAddress();
         registry = IDrugRegistry(registry_);
     }
@@ -43,7 +44,7 @@ contract SupplyChain is ISupplyChain, ReentrancyGuard {
 
     /// @inheritdoc ISupplyChain
     function setInventoryManager(address inventoryManager) external {
-        if (!registry.hasRole(Roles.ADMIN, msg.sender)) revert NotAdmin(msg.sender);
+        if (!registry.hasRole(Roles.ADMIN, _msgSender())) revert NotAdmin(_msgSender());
         if (inventoryManager == address(0)) revert ZeroAddress();
         if (address(inventory) != address(0)) revert AddressAlreadySet();
         inventory = IInventoryManager(inventoryManager);
@@ -57,32 +58,32 @@ contract SupplyChain is ISupplyChain, ReentrancyGuard {
         external
         nonReentrant
     {
-        validateTransfer(batchId, msg.sender, to, quantity);
+        validateTransfer(batchId, _msgSender(), to, quantity);
 
         pending[batchId][to] = PendingTransfer({
-            from: msg.sender,
+            from: _msgSender(),
             quantity: quantity,
             initiatedAt: uint64(block.timestamp),
             location: location
         });
         _addRecipient(batchId, to);
-        emit CustodyTransferInitiated(batchId, msg.sender, to, quantity, location);
+        emit CustodyTransferInitiated(batchId, _msgSender(), to, quantity, location);
 
         // Interaction last: sender's units move into escrow (this contract).
-        inventory.updateStock(batchId, msg.sender, address(this), quantity);
+        inventory.updateStock(batchId, _msgSender(), address(this), quantity);
     }
 
     /// @inheritdoc ISupplyChain
     function acceptConsignment(uint256 batchId) external nonReentrant {
         if (registry.paused()) revert Paused();
-        PendingTransfer memory p = pending[batchId][msg.sender];
-        if (p.from == address(0)) revert NoPendingTransfer(batchId, msg.sender);
+        PendingTransfer memory p = pending[batchId][_msgSender()];
+        if (p.from == address(0)) revert NoPendingTransfer(batchId, _msgSender());
         uint64 lapsesAt = p.initiatedAt + TRANSFER_TTL;
-        if (block.timestamp >= lapsesAt) revert TransferHasLapsed(batchId, msg.sender, lapsesAt);
+        if (block.timestamp >= lapsesAt) revert TransferHasLapsed(batchId, _msgSender(), lapsesAt);
         // The recipient may have been revoked, or moved to a role that can't
         // hold stock, after the sender dispatched. Re-check before handing over.
-        if (!registry.isRegistered(msg.sender)) revert NotRegistered(msg.sender);
-        bytes32 toRole = _roleOf(msg.sender);
+        if (!registry.isRegistered(_msgSender())) revert NotRegistered(_msgSender());
+        bytes32 toRole = _roleOf(_msgSender());
         if (toRole != Roles.DISTRIBUTOR && toRole != Roles.PHARMACY) revert InvalidRoute(_roleOf(p.from), toRole);
         // A batch can be recalled or expire while it is on the road.
         if (inventory.isRecalled(batchId)) revert BatchIsRecalled(batchId);
@@ -90,29 +91,29 @@ contract SupplyChain is ISupplyChain, ReentrancyGuard {
         if (!inventory.checkExpiry(batchId)) revert BatchIsExpired(batchId);
 
         // Delete before calling out, so a consignment can never be accepted twice.
-        _closePending(batchId, msg.sender);
+        _closePending(batchId, _msgSender());
         custodyTrail[batchId].push(
             TransferRecord({
                 from: p.from,
-                to: msg.sender,
+                to: _msgSender(),
                 quantity: p.quantity,
                 timestamp: uint64(block.timestamp),
                 location: p.location
             })
         );
-        emit CustodyTransferAccepted(batchId, p.from, msg.sender, p.quantity);
+        emit CustodyTransferAccepted(batchId, p.from, _msgSender(), p.quantity);
 
-        inventory.updateStock(batchId, address(this), msg.sender, p.quantity);
+        inventory.updateStock(batchId, address(this), _msgSender(), p.quantity);
     }
 
     /// @inheritdoc ISupplyChain
     function rejectConsignment(uint256 batchId, string calldata reason) external nonReentrant {
-        PendingTransfer memory p = pending[batchId][msg.sender];
-        if (p.from == address(0)) revert NoPendingTransfer(batchId, msg.sender);
+        PendingTransfer memory p = pending[batchId][_msgSender()];
+        if (p.from == address(0)) revert NoPendingTransfer(batchId, _msgSender());
 
         // No recall or expiry checks: returning stock must always work.
-        _closePending(batchId, msg.sender);
-        emit TransferRejected(batchId, p.from, msg.sender, reason);
+        _closePending(batchId, _msgSender());
+        emit TransferRejected(batchId, p.from, _msgSender(), reason);
 
         inventory.updateStock(batchId, address(this), p.from, p.quantity);
     }
@@ -121,12 +122,12 @@ contract SupplyChain is ISupplyChain, ReentrancyGuard {
     function cancelTransfer(uint256 batchId, address to) external nonReentrant {
         PendingTransfer memory p = pending[batchId][to];
         // Covers both "no such transfer" and "not yours to cancel".
-        if (p.from != msg.sender) revert NoPendingTransfer(batchId, to);
+        if (p.from != _msgSender()) revert NoPendingTransfer(batchId, to);
 
         _closePending(batchId, to);
-        emit TransferCancelled(batchId, msg.sender, to, p.quantity);
+        emit TransferCancelled(batchId, _msgSender(), to, p.quantity);
 
-        inventory.updateStock(batchId, address(this), msg.sender, p.quantity);
+        inventory.updateStock(batchId, address(this), _msgSender(), p.quantity);
     }
 
     /// @inheritdoc ISupplyChain
@@ -137,7 +138,7 @@ contract SupplyChain is ISupplyChain, ReentrancyGuard {
         if (block.timestamp < lapsesAt) revert TransferNotLapsed(batchId, to, lapsesAt);
 
         _closePending(batchId, to);
-        emit TransferLapsed(batchId, p.from, to, p.quantity, msg.sender);
+        emit TransferLapsed(batchId, p.from, to, p.quantity, _msgSender());
 
         inventory.updateStock(batchId, address(this), p.from, p.quantity);
     }
@@ -152,23 +153,23 @@ contract SupplyChain is ISupplyChain, ReentrancyGuard {
         if (!dead) revert ReturnNotAllowed(batchId);
 
         address manufacturer = registry.getManufacturer(batchId);
-        if (msg.sender == manufacturer) revert SelfTransfer();
+        if (_msgSender() == manufacturer) revert SelfTransfer();
 
-        uint256 available = inventory.getFacilityStock(msg.sender, batchId);
+        uint256 available = inventory.getFacilityStock(_msgSender(), batchId);
         if (available < quantity) revert InsufficientStock(batchId, available, quantity);
 
         custodyTrail[batchId].push(
             TransferRecord({
-                from: msg.sender,
+                from: _msgSender(),
                 to: manufacturer,
                 quantity: quantity,
                 timestamp: uint64(block.timestamp),
                 location: reason
             })
         );
-        emit StockReturned(batchId, msg.sender, manufacturer, quantity, reason);
+        emit StockReturned(batchId, _msgSender(), manufacturer, quantity, reason);
 
-        inventory.updateStock(batchId, msg.sender, manufacturer, quantity);
+        inventory.updateStock(batchId, _msgSender(), manufacturer, quantity);
     }
 
     /// @inheritdoc ISupplyChain
@@ -176,8 +177,8 @@ contract SupplyChain is ISupplyChain, ReentrancyGuard {
         external
         nonReentrant
     {
-        if (!registry.hasRole(Roles.ADMIN, msg.sender) && !registry.hasRole(Roles.REGULATOR, msg.sender)) {
-            revert NotAuthorisedToForceReturn(msg.sender);
+        if (!registry.hasRole(Roles.ADMIN, _msgSender()) && !registry.hasRole(Roles.REGULATOR, _msgSender())) {
+            revert NotAuthorisedToForceReturn(_msgSender());
         }
         if (quantity == 0) revert ZeroQuantity();
         // Only stock nobody can move any more: an active holder can ship or
@@ -199,14 +200,14 @@ contract SupplyChain is ISupplyChain, ReentrancyGuard {
                 location: reason
             })
         );
-        emit StockForceReturned(batchId, holder, manufacturer, quantity, msg.sender, reason);
+        emit StockForceReturned(batchId, holder, manufacturer, quantity, _msgSender(), reason);
 
         inventory.updateStock(batchId, holder, manufacturer, quantity);
     }
 
     /// @inheritdoc ISupplyChain
     function initialiseCustody(uint256 batchId, address manufacturer, uint256 quantity) external {
-        if (msg.sender != address(registry)) revert CallerNotRegistry(msg.sender);
+        if (_msgSender() != address(registry)) revert CallerNotRegistry(_msgSender());
 
         custodyTrail[batchId].push(
             TransferRecord({
