@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BrowserProvider, JsonRpcProvider } from "ethers";
 import { deployments, LOCAL_CHAIN_ID, LOCAL_RPC } from "../lib/config.js";
 import { getContracts } from "../lib/contracts.js";
+import { RelayedSigner, relayerHealth } from "../lib/relay.js";
+
+const GASLESS_KEY = "medtrace.gasless";
 
 const DISCONNECTED = { status: "disconnected", mode: null, provider: null, signer: null, address: null, chainId: null };
 
@@ -125,7 +128,41 @@ export function useWallet() {
   }, []);
 
   const deployment = state.chainId ? deployments[state.chainId] : null;
-  const contracts = useMemo(() => (deployment && state.signer ? getContracts(deployment, state.signer) : null), [deployment, state.signer]);
 
-  return { ...state, error, deployment, contracts, connectMetaMask, connectLocal, disconnect, switchChain };
+  // Gasless: on by default wherever the relayer serves this chain and the
+  // deployment has a forwarder (v5). The wallet then signs requests for free
+  // and the relayer pays; switching it off sends ordinary transactions.
+  const [relayable, setRelayable] = useState(false);
+  const [gasless, setGaslessState] = useState(() => {
+    try {
+      return localStorage.getItem(GASLESS_KEY) !== "off";
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    let live = true;
+    setRelayable(false);
+    if (!deployment?.contracts?.MedTraceForwarder) return;
+    relayerHealth().then((h) => live && setRelayable(Boolean(h?.chains?.includes(Number(deployment.chainId)))));
+    return () => {
+      live = false;
+    };
+  }, [deployment]);
+  const setGasless = useCallback((on) => {
+    setGaslessState(on);
+    try {
+      localStorage.setItem(GASLESS_KEY, on ? "on" : "off");
+    } catch {
+      /* lasts for this page only */
+    }
+  }, []);
+  const relaying = relayable && gasless;
+
+  const contracts = useMemo(() => {
+    if (!deployment || !state.signer) return null;
+    return getContracts(deployment, relaying ? new RelayedSigner(state.signer, deployment) : state.signer);
+  }, [deployment, state.signer, relaying]);
+
+  return { ...state, error, deployment, contracts, connectMetaMask, connectLocal, disconnect, switchChain, relayable, gasless: relaying, setGasless };
 }
