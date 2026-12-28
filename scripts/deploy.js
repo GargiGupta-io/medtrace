@@ -1,4 +1,4 @@
-// Deploys the three MedTrace contracts and wires them together.
+// Deploys the MedTrace contracts and wires them together.
 //
 //   Local:    npx hardhat node          (terminal 1, leave running)
 //             npm run deploy:local      (terminal 2)
@@ -58,7 +58,18 @@ async function main() {
   const prescriptionsAddr = await prescriptions.getAddress();
   console.log(`Prescriptions     ${prescriptionsAddr}`);
 
-  // 5. Close the loop.
+  // 5. The gasless-call forwarder, and the encrypted document vault that
+  //    accepts calls through it.
+  const forwarder = await ethers.deployContract("MedTraceForwarder");
+  await forwarder.waitForDeployment();
+  const forwarderAddr = await forwarder.getAddress();
+  console.log(`Forwarder         ${forwarderAddr}`);
+  const vault = await ethers.deployContract("DocumentVault", [registryAddr, forwarderAddr]);
+  await vault.waitForDeployment();
+  const vaultAddr = await vault.getAddress();
+  console.log(`DocumentVault     ${vaultAddr}`);
+
+  // 6. Close the loop.
   await (await registry.setSupplyChain(supplyChainAddr)).wait();
   await (await registry.setInventoryManager(inventoryAddr)).wait();
   await (await supplyChain.setInventoryManager(inventoryAddr)).wait();
@@ -66,7 +77,7 @@ async function main() {
   await (await inventory.setPrescriptions(prescriptionsAddr)).wait();
   console.log("\nWired.");
 
-  // 6. Manifest for the frontend.
+  // 7. Manifest for the frontend.
   const { chainId } = await ethers.provider.getNetwork();
   const manifest = {
     network: network.name,
@@ -82,6 +93,8 @@ async function main() {
       Prescriptions: prescriptionsAddr,
       RecallReportVerifier: verifierAddr,
       PoseidonT3: poseidonAddr,
+      MedTraceForwarder: forwarderAddr,
+      DocumentVault: vaultAddr,
     },
   };
   const out = path.join(__dirname, "..", "deployments", `${network.name}.json`);
@@ -98,6 +111,8 @@ async function main() {
     console.log(`  npx hardhat verify --network sepolia --contract poseidon-solidity/PoseidonT3.sol:PoseidonT3 ${poseidonAddr}`);
     console.log(`  npx hardhat verify --network sepolia ${verifierAddr}`);
     console.log(`  npx hardhat verify --network sepolia --libraries libs.js ${prescriptionsAddr} ${registryAddr} ${verifierAddr}`);
+    console.log(`  npx hardhat verify --network sepolia ${forwarderAddr}`);
+    console.log(`  npx hardhat verify --network sepolia ${vaultAddr} ${registryAddr} ${forwarderAddr}`);
   }
 }
 
