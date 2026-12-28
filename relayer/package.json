@@ -1,0 +1,16 @@
+{
+  "name": "medtrace-relayer",
+  "private": true,
+  "type": "module",
+  "description": "Pays the gas for MedTrace's gasless calls and anonymous patient reports. A Cloudflare Worker.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "ethers": "6.17.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.172.1"
+  }
+}
