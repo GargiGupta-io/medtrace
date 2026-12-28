@@ -4,8 +4,9 @@ import ISupplyChain from "../abi/ISupplyChain.json";
 import IInventoryManager from "../abi/IInventoryManager.json";
 import IPrescriptions from "../abi/IPrescriptions.json";
 import IDocumentVault from "../abi/IDocumentVault.json";
+import IColdChain from "../abi/IColdChain.json";
 
-export const ABIS = { IDrugRegistry, ISupplyChain, IInventoryManager, IPrescriptions, IDocumentVault };
+export const ABIS = { IDrugRegistry, ISupplyChain, IInventoryManager, IPrescriptions, IDocumentVault, IColdChain };
 
 // One contract object per contract, talking through the interface ABIs.
 export function getContracts(deployment, runner) {
@@ -18,6 +19,7 @@ export function getContracts(deployment, runner) {
     prescriptions: c.Prescriptions ? new Contract(c.Prescriptions, IPrescriptions, runner) : null,
     // Encrypted documents arrived in v5.
     vault: c.DocumentVault ? new Contract(c.DocumentVault, IDocumentVault, runner) : null,
+    cold: c.ColdChain ? new Contract(c.ColdChain, IColdChain, runner) : null,
   };
 }
 
@@ -27,7 +29,7 @@ export function getContracts(deployment, runner) {
 const errorSignature = (x) => `${x.name}(${x.inputs.map((i) => i.type).join(",")})`;
 export const allErrors = new Interface([
   ...new Map(
-    [IDrugRegistry, ISupplyChain, IInventoryManager, IPrescriptions, IDocumentVault]
+    [IDrugRegistry, ISupplyChain, IInventoryManager, IPrescriptions, IDocumentVault, IColdChain]
       .flat()
       .filter((x) => x.type === "error")
       .map((x) => [errorSignature(x), x])
