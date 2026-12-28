@@ -176,6 +176,25 @@ These tighten the design in synopsis §7. The interfaces are the final word.
    up to an hour before a new event moves from "read live" to "indexed",
    which the site doesn't notice.
 
+11. **Encrypted batch documents (v5).** QA certificates are public on
+   purpose, but much of a batch's paperwork isn't: lab results, invoices,
+   deviation reports. `DocumentVault` attaches such files to a batch without
+   exposing them. The file is AES-256-GCM encrypted in the uploader's browser
+   (`frontend/src/lib/vault.js`, ethers and WebCrypto only) and only the
+   ciphertext goes to IPFS. Each participant's document key is a secp256k1
+   pair derived from a wallet signature over a fixed message, so nothing has
+   to be stored and the same wallet gets the same key on any device; its
+   public half is published on chain. The file key is wrapped for each
+   reader (ECDH with a throwaway key, HKDF-SHA-256, AES-GCM: 93 bytes) and
+   stored in a `DocumentShared` event. The uploader can later share with
+   more participants by re-wrapping the key, without touching the file. After
+   decrypting, the browser checks the file against a keccak256 hash recorded
+   on chain, so a swapped file on IPFS is caught. Limits: access can't be
+   revoked, since a reader may have kept a copy; who can read which document
+   is public, what it says is not; and anyone who gets a participant to sign
+   the key message on another site can read their documents, which the
+   message warns about. Attaching a document costs about 0.3M gas.
+
 ---
 
 ## Benchmarking with Hyperledger Caliper (Tarun, Sahil)
