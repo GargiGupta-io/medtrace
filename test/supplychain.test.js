@@ -14,7 +14,7 @@ describe("SupplyChain", function () {
     const [admin, mfg, dist, dist2, pharm, reg, stranger] = await ethers.getSigners();
     const registry = await ethers.deployContract("MockRegistryForSupplyChain");
     const inventory = await ethers.deployContract("MockInventoryForSupplyChain");
-    const sc = await ethers.deployContract("SupplyChain", [await registry.getAddress()]);
+    const sc = await ethers.deployContract("SupplyChain", [await registry.getAddress(), ethers.ZeroAddress]);
     await registry.setParticipant(admin.address, ethers.ZeroHash); // 0x00 is the admin role
     await registry.setParticipant(mfg.address, MANUFACTURER);
     await registry.setParticipant(dist.address, DISTRIBUTOR);
@@ -39,12 +39,12 @@ describe("SupplyChain", function () {
 
     it("rejects a zero registry address", async function () {
       const factory = await ethers.getContractFactory("SupplyChain");
-      await expect(factory.deploy(ZERO)).to.be.revertedWithCustomError(factory, "ZeroAddress");
+      await expect(factory.deploy(ZERO, ZERO)).to.be.revertedWithCustomError(factory, "ZeroAddress");
     });
 
     it("non-admin calling setInventoryManager reverts NotAdmin", async function () {
       const registry = await ethers.deployContract("MockRegistryForSupplyChain");
-      const sc = await ethers.deployContract("SupplyChain", [await registry.getAddress()]);
+      const sc = await ethers.deployContract("SupplyChain", [await registry.getAddress(), ethers.ZeroAddress]);
       const [, , , , , , stranger] = await ethers.getSigners();
       await expect(sc.connect(stranger).setInventoryManager(stranger.address))
         .to.be.revertedWithCustomError(sc, "NotAdmin")
@@ -54,7 +54,7 @@ describe("SupplyChain", function () {
     it("setInventoryManager rejects the zero address", async function () {
       const [admin] = await ethers.getSigners();
       const registry = await ethers.deployContract("MockRegistryForSupplyChain");
-      const sc = await ethers.deployContract("SupplyChain", [await registry.getAddress()]);
+      const sc = await ethers.deployContract("SupplyChain", [await registry.getAddress(), ethers.ZeroAddress]);
       await registry.setParticipant(admin.address, ethers.ZeroHash);
       await expect(sc.setInventoryManager(ZERO)).to.be.revertedWithCustomError(sc, "ZeroAddress");
     });
@@ -739,7 +739,7 @@ describe("SupplyChain", function () {
     it("setInventoryManager announces the address", async function () {
       const [admin, other] = await ethers.getSigners();
       const registry = await ethers.deployContract("MockRegistryForSupplyChain");
-      const sc = await ethers.deployContract("SupplyChain", [await registry.getAddress()]);
+      const sc = await ethers.deployContract("SupplyChain", [await registry.getAddress(), ethers.ZeroAddress]);
       await registry.setParticipant(admin.address, ethers.ZeroHash);
       await expect(sc.setInventoryManager(other.address)).to.emit(sc, "InventoryManagerSet").withArgs(other.address);
     });
