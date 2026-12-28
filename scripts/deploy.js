@@ -59,7 +59,7 @@ async function main() {
   console.log(`Prescriptions     ${prescriptionsAddr}`);
 
   // 5. The gasless-call forwarder, and the encrypted document vault that
-  //    accepts calls through it.
+  //    and cold-chain monitor, which accept calls through it.
   const forwarder = await ethers.deployContract("MedTraceForwarder");
   await forwarder.waitForDeployment();
   const forwarderAddr = await forwarder.getAddress();
@@ -68,6 +68,10 @@ async function main() {
   await vault.waitForDeployment();
   const vaultAddr = await vault.getAddress();
   console.log(`DocumentVault     ${vaultAddr}`);
+  const cold = await ethers.deployContract("ColdChain", [registryAddr, inventoryAddr, supplyChainAddr, forwarderAddr]);
+  await cold.waitForDeployment();
+  const coldAddr = await cold.getAddress();
+  console.log(`ColdChain         ${coldAddr}`);
 
   // 6. Close the loop.
   await (await registry.setSupplyChain(supplyChainAddr)).wait();
@@ -75,6 +79,7 @@ async function main() {
   await (await supplyChain.setInventoryManager(inventoryAddr)).wait();
   await (await prescriptions.setInventoryManager(inventoryAddr)).wait();
   await (await inventory.setPrescriptions(prescriptionsAddr)).wait();
+  await (await inventory.setColdChain(coldAddr)).wait();
   console.log("\nWired.");
 
   // 7. Manifest for the frontend.
@@ -95,6 +100,7 @@ async function main() {
       PoseidonT3: poseidonAddr,
       MedTraceForwarder: forwarderAddr,
       DocumentVault: vaultAddr,
+      ColdChain: coldAddr,
     },
   };
   const out = path.join(__dirname, "..", "deployments", `${network.name}.json`);
@@ -113,6 +119,7 @@ async function main() {
     console.log(`  npx hardhat verify --network sepolia --libraries libs.js ${prescriptionsAddr} ${registryAddr} ${verifierAddr}`);
     console.log(`  npx hardhat verify --network sepolia ${forwarderAddr}`);
     console.log(`  npx hardhat verify --network sepolia ${vaultAddr} ${registryAddr} ${forwarderAddr}`);
+    console.log(`  npx hardhat verify --network sepolia ${coldAddr} ${registryAddr} ${inventoryAddr} ${supplyChainAddr} ${forwarderAddr}`);
   }
 }
 
