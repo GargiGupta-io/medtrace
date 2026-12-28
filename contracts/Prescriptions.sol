@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {ERC2771Context} from "@openzeppelin/contracts/metatx/ERC2771Context.sol";
 import {IPrescriptions} from "./interfaces/IPrescriptions.sol";
 import {IDrugRegistry} from "./interfaces/IDrugRegistry.sol";
 import {Roles} from "./libraries/Roles.sol";
@@ -11,7 +12,7 @@ import {RecallReportVerifier} from "./zk/RecallReportVerifier.sol";
 /// @title Prescriptions
 /// @notice Prescriptions from licensed prescribers, and the record of which
 ///         batch filled each one. Spec: contracts/interfaces/IPrescriptions.sol.
-contract Prescriptions is IPrescriptions, ReentrancyGuard {
+contract Prescriptions is IPrescriptions, ReentrancyGuard, ERC2771Context {
     /// @inheritdoc IPrescriptions
     uint64 public constant MAX_VALIDITY = 365 days;
 
@@ -44,7 +45,7 @@ contract Prescriptions is IPrescriptions, ReentrancyGuard {
     mapping(uint256 => bool) public isNullifierUsed;
     mapping(uint256 => mapping(uint8 => uint256)) public reportCount;
 
-    constructor(address registry_, address reportVerifier_) {
+    constructor(address registry_, address reportVerifier_, address trustedForwarder) ERC2771Context(trustedForwarder) {
         if (registry_ == address(0) || reportVerifier_ == address(0)) revert ZeroAddress();
         registry = IDrugRegistry(registry_);
         reportVerifier = RecallReportVerifier(reportVerifier_);
@@ -58,7 +59,7 @@ contract Prescriptions is IPrescriptions, ReentrancyGuard {
 
     /// @inheritdoc IPrescriptions
     function setInventoryManager(address inventoryManager_) external {
-        if (!registry.hasRole(Roles.ADMIN, msg.sender)) revert NotAdmin(msg.sender);
+        if (!registry.hasRole(Roles.ADMIN, _msgSender())) revert NotAdmin(_msgSender());
         if (inventoryManager_ == address(0)) revert ZeroAddress();
         if (inventoryManager != address(0)) revert AddressAlreadySet();
         inventoryManager = inventoryManager_;
@@ -72,7 +73,7 @@ contract Prescriptions is IPrescriptions, ReentrancyGuard {
         returns (uint256 rxId)
     {
         if (registry.paused()) revert Paused();
-        if (!registry.hasRole(Roles.PRESCRIBER, msg.sender)) revert NotPrescriber(msg.sender);
+        if (!registry.hasRole(Roles.PRESCRIBER, _msgSender())) revert NotPrescriber(_msgSender());
         uint256 nameLength = bytes(drugName).length;
         if (
             quantity == 0 || nameLength == 0 || nameLength > MAX_DRUG_NAME_BYTES || claimHash == bytes32(0)
@@ -81,7 +82,7 @@ contract Prescriptions is IPrescriptions, ReentrancyGuard {
 
         rxId = ++prescriptionCount;
         prescriptions[rxId] = Prescription({
-            prescriber: msg.sender,
+            prescriber: _msgSender(),
             issuedAt: uint64(block.timestamp),
             expiresAt: expiresAt,
             cancelled: false,
@@ -90,16 +91,16 @@ contract Prescriptions is IPrescriptions, ReentrancyGuard {
             claimHash: claimHash,
             drugName: drugName
         });
-        emit PrescriptionIssued(rxId, msg.sender, drugName, quantity, expiresAt);
+        emit PrescriptionIssued(rxId, _msgSender(), drugName, quantity, expiresAt);
     }
 
     /// @inheritdoc IPrescriptions
     function cancelPrescription(uint256 rxId) external nonReentrant {
         Prescription storage rx = _existing(rxId);
-        if (rx.prescriber != msg.sender) revert NotYourPrescription(msg.sender);
+        if (rx.prescriber != _msgSender()) revert NotYourPrescription(_msgSender());
         if (rx.cancelled) revert PrescriptionIsCancelled(rxId);
         rx.cancelled = true;
-        emit PrescriptionCancelled(rxId, msg.sender);
+        emit PrescriptionCancelled(rxId, _msgSender());
     }
 
     /// @inheritdoc IPrescriptions
@@ -111,7 +112,7 @@ contract Prescriptions is IPrescriptions, ReentrancyGuard {
         address pharmacy,
         uint256 reportLeaf
     ) external {
-        if (msg.sender != inventoryManager) revert CallerNotInventory(msg.sender);
+        if (_msgSender() != inventoryManager) revert CallerNotInventory(_msgSender());
         Prescription storage rx = _existing(rxId);
         if (rx.cancelled) revert PrescriptionIsCancelled(rxId);
         if (block.timestamp >= rx.expiresAt) revert PrescriptionExpired(rxId, rx.expiresAt);
