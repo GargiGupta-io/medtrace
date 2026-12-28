@@ -1,5 +1,5 @@
 import { Button, Card } from "../components/ui.jsx";
-import { NETWORKS, deployments, LOCAL_CHAIN_ID, SEPOLIA_CHAIN_ID } from "../lib/config.js";
+import { NETWORKS, deployments, BASE_SEPOLIA_CHAIN_ID, LOCAL_CHAIN_ID, SEPOLIA_CHAIN_ID } from "../lib/config.js";
 import { shortAddr } from "../lib/format.js";
 
 export function NotRegistered({ address, revokedName }) {
@@ -24,7 +24,7 @@ export function NotRegistered({ address, revokedName }) {
 }
 
 export function WrongNetwork({ wallet }) {
-  const available = [LOCAL_CHAIN_ID, SEPOLIA_CHAIN_ID].filter((id) => deployments[id]);
+  const available = [LOCAL_CHAIN_ID, SEPOLIA_CHAIN_ID, BASE_SEPOLIA_CHAIN_ID].filter((id) => deployments[id]);
   return (
     <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
       <Card title="Wrong network" subtitle={`Your wallet is on chain ${wallet.chainId}.`}>
