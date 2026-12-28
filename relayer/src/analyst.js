@@ -27,7 +27,7 @@ const SYSTEM = `You are an analyst for a drug regulator, reading findings from a
 Each finding is a batch or a participant (manufacturer, distributor, pharmacy) with a risk score from 0 to 100 and the reasons for it.
 Write for a busy drug inspector, in plain English:
 - "summary": two or three sentences on the overall picture.
-- "priorities": at most five, most urgent first. "subject" must be copied exactly from a finding's "subject" field. "why" is one sentence. "action" is one concrete next step an inspector can take (inspect a site, contact a holder, test samples, extend a hold, close a recall).
+- "priorities": at most five, most urgent first. "subject" must be copied exactly from a finding's "subject" field. "why" is one sentence. "action" is one full sentence: a concrete next step for the inspector that names the batch or participant it concerns and what to do, for example visiting a site, contacting whoever still holds the stock, testing retained samples, extending a hold, or chasing the remaining units of a recall.
 Use only the findings given. Do not invent batches, participants, numbers or events. Patient safety comes first: reactions and temperature excursions outrank paperwork problems.`;
 
 export class BadInput extends Error {}
@@ -49,30 +49,57 @@ export function cleanFindings(body) {
   });
 }
 
+// Models answer in a few shapes: an object, a JSON string, or JSON with
+// text or a code fence around it. Take the outermost {...}.
 function parse(result) {
   const raw = result?.response ?? result?.choices?.[0]?.message?.content ?? result;
-  if (raw && typeof raw === "object") return raw;
+  if (raw && typeof raw === "object" && typeof raw.summary === "string") return raw;
+  const text = String(raw ?? "");
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
   try {
-    return JSON.parse(String(raw).replace(/^```(json)?|```$/g, "").trim());
+    return JSON.parse(text.slice(start, end + 1));
   } catch {
     return null;
   }
 }
 
-export async function analyse(body, env) {
-  const findings = cleanFindings(body);
-  if (!env.AI) throw new Error("No AI binding.");
+async function ask(env, findings) {
   const result = await env.AI.run(env.AI_MODEL || MODEL, {
     messages: [
       { role: "system", content: SYSTEM },
       { role: "user", content: JSON.stringify(findings) },
     ],
     response_format: { type: "json_schema", json_schema: SCHEMA },
-    max_tokens: 700,
+    // Gemma 4 thinks before answering by default, and the thinking spends
+    // the token budget, cutting the JSON short. The rules already did the
+    // reasoning; the model only writes it up.
+    chat_template_kwargs: { enable_thinking: false },
+    max_tokens: 1500,
     temperature: 0.2,
   });
   const out = parse(result);
-  if (!out || typeof out.summary !== "string") throw new Error("The model's answer wasn't readable.");
+  if (!out || typeof out.summary !== "string") {
+    console.error("analyst: unreadable answer", JSON.stringify(result).slice(0, 800));
+    return null;
+  }
+  return out;
+}
+
+export async function analyse(body, env) {
+  const findings = cleanFindings(body);
+  if (!env.AI) throw new Error("No AI binding.");
+  // A small model now and then answers badly; one retry fixes most of it.
+  let out = null;
+  for (let attempt = 0; attempt < 2 && !out; attempt++) {
+    try {
+      out = await ask(env, findings);
+    } catch (e) {
+      console.error("analyst: model call failed", String(e?.message ?? e).slice(0, 300));
+    }
+  }
+  if (!out) throw new Error("The model's answer wasn't readable.");
   const known = new Map(findings.map((f) => [f.subject, f.label]));
   const priorities = (Array.isArray(out.priorities) ? out.priorities : [])
     .filter((p) => known.has(String(p?.subject)))
