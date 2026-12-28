@@ -448,6 +448,17 @@ deployment stay readable there forever; they are not migrated.
 
 ---
 
+### Base Sepolia (layer 2)
+
+The same contracts also deploy to Base Sepolia, an OP Stack rollup settling
+to Sepolia, where a 0.9M-gas prescription fill costs a fraction of a cent.
+The deployer key is the same; its ETH comes over Base's official bridge from
+Sepolia. Then `npm run deploy:base-sepolia`, verify with `--network
+baseSepolia` (the same Etherscan key), and `npm run seed:base-sepolia`. The
+app lists Base Sepolia wherever it lists networks, offers to add it to
+MetaMask, and the event index covers it. The public pages keep reading
+Sepolia.
+
 ## Timeline
 
 | Weeks | Milestone |
