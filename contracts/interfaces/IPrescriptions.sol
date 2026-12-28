@@ -28,7 +28,7 @@ pragma solidity ^0.8.24;
 ///
 ///      Implement as:
 ///        contract Prescriptions is IPrescriptions, ReentrancyGuard
-///        constructor(address registry, address reportVerifier)
+///        constructor(address registry, address reportVerifier, address trustedForwarder)
 ///      with the PoseidonT3 library from poseidon-solidity linked in.
 interface IPrescriptions {
     struct Prescription {
