@@ -393,6 +393,19 @@
     "anonymous": false,
     "inputs": [
       {
+        "indexed": false,
+        "internalType": "address",
+        "name": "coldChain",
+        "type": "address"
+      }
+    ],
+    "name": "ColdChainSet",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
         "indexed": true,
         "internalType": "uint256",
         "name": "batchId",
@@ -679,6 +692,19 @@
         "internalType": "bool",
         "name": "valid",
         "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "coldChain",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
       }
     ],
     "stateMutability": "view",
@@ -1324,6 +1350,19 @@
       }
     ],
     "name": "releaseQuarantine",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "address",
+        "name": "coldChain",
+        "type": "address"
+      }
+    ],
+    "name": "setColdChain",
     "outputs": [],
     "stateMutability": "nonpayable",
     "type": "function"
