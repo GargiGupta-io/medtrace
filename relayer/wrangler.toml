@@ -17,6 +17,13 @@ ALLOWED_ORIGINS = "https://gargigupta-io.github.io,http://localhost:5173"
 # Per signer (relayed calls) and per internet address (patient reports), per day.
 DAILY_RELAYS = "60"
 DAILY_REPORTS = "10"
+DAILY_BRIEFINGS = "20"
+# The briefing model (Workers AI, free plan). Change it here if it is retired.
+AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
+
+# Workers AI, for the risk watch briefing. Free: 10,000 neurons a day.
+[ai]
+binding = "AI"
 
 [[kv_namespaces]]
 binding = "LIMITS"
