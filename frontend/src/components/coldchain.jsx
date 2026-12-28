@@ -135,7 +135,7 @@ function SimulatedLogger({ batch, cold, signer, address, chainId, range, onDone 
   const log = (spike) =>
     tx.run(spike === null ? "Log an hour in range" : `Log an hour with a spike to ${spike} °C`, async () => {
       const { summary, signature } = await signWindow(sensor, cold, batch.id, simulateReadings(mid, spike));
-      return cold.connect(signer).submitReading(summary, signature);
+      return cold.submitReading(summary, signature);
     });
   const hot = Math.round(range.maxCentiC / 100 + 3.4);
 
@@ -145,7 +145,7 @@ function SimulatedLogger({ batch, cold, signer, address, chainId, range, onDone 
       {!registered ? (
         <>
           <p className="mt-1 text-xs text-slate-600">Try the flow without hardware: this browser plays a logger with its own signing key, registered to your account.</p>
-          <Button size="sm" className="mt-2" disabled={tx.busy} onClick={() => tx.run("Register this browser's data logger", () => cold.connect(signer).registerSensor(sensor.address, "Simulated logger"))}>
+          <Button size="sm" className="mt-2" disabled={tx.busy} onClick={() => tx.run("Register this browser's data logger", () => cold.registerSensor(sensor.address, "Simulated logger"))}>
             Register logger
           </Button>
         </>
