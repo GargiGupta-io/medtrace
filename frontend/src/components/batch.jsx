@@ -6,6 +6,7 @@ import { Badge, Button, Card, Field, Modal, TxStatus, inputClass } from "./ui.js
 import { batchStatus, hasLapsed, lapsesAt } from "../lib/ledger.js";
 import { isQuantity, quantityProblem } from "../lib/validate.js";
 import { BatchDocuments } from "./documents.jsx";
+import { ColdChainSection } from "./coldchain.jsx";
 
 // Batch pieces shared by the manufacturer, distributor and pharmacy dashboards.
 
@@ -95,8 +96,19 @@ const TRAIL_PAGE = 25;
 // The custody trail, oldest first, a page at a time so a batch that has
 // changed hands thousands of times still opens instantly. Older deployments
 // without the paged reads fall back to loading the whole trail.
-// `docs`, when the deployment has a DocumentVault, adds the batch's private documents.
-export function TrailModal({ batch, supply, nameOf, onClose, docs }) {
+// What the trail needs for the v5 sections (private documents, cold chain)
+// from a dashboard's wallet and ledger. Older deployments have neither.
+export const trailContext = (wallet, ledger) => ({
+  vault: wallet.contracts?.vault ?? null,
+  cold: wallet.contracts?.cold ?? null,
+  signer: wallet.signer,
+  address: wallet.address,
+  chainId: wallet.chainId,
+  participants: ledger.participants,
+  fromBlock: wallet.deployment.deployedBlock ?? 0,
+});
+
+export function TrailModal({ batch, supply, nameOf, onClose, ctx }) {
   const [trail, setTrail] = useState(null);
   const [total, setTotal] = useState(0);
   const [more, setMore] = useState({ busy: false, error: null });
@@ -166,7 +178,8 @@ export function TrailModal({ batch, supply, nameOf, onClose, docs }) {
         </div>
       )}
       <p className="mt-4 text-xs text-slate-500">Every entry is a confirmed, signed transaction. None can be edited or deleted.</p>
-      {docs && <BatchDocuments batch={batch} nameOf={nameOf} {...docs} />}
+      {ctx?.cold && <ColdChainSection batch={batch} nameOf={nameOf} {...ctx} />}
+      {ctx?.vault && <BatchDocuments batch={batch} nameOf={nameOf} {...ctx} />}
     </Modal>
   );
 }
