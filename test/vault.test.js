@@ -22,7 +22,7 @@ describe("DocumentVault", function () {
   // key; `stranger` isn't registered at all.
   async function deployFixture() {
     const [admin, mfg, dist, reg, outsider, stranger, forwarder] = await ethers.getSigners();
-    const registry = await ethers.deployContract("DrugRegistry", [admin.address]);
+    const registry = await ethers.deployContract("DrugRegistry", [admin.address, ethers.ZeroAddress]);
     const mockSC = await ethers.deployContract("MockSupplyChainForRegistry");
     await registry.setSupplyChain(await mockSC.getAddress());
     await registry.setInventoryManager(admin.address);
