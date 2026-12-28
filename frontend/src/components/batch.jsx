@@ -5,6 +5,7 @@ import { shortAddr, toDate, units } from "../lib/format.js";
 import { Badge, Button, Card, Field, Modal, TxStatus, inputClass } from "./ui.jsx";
 import { batchStatus, hasLapsed, lapsesAt } from "../lib/ledger.js";
 import { isQuantity, quantityProblem } from "../lib/validate.js";
+import { BatchDocuments } from "./documents.jsx";
 
 // Batch pieces shared by the manufacturer, distributor and pharmacy dashboards.
 
@@ -94,7 +95,8 @@ const TRAIL_PAGE = 25;
 // The custody trail, oldest first, a page at a time so a batch that has
 // changed hands thousands of times still opens instantly. Older deployments
 // without the paged reads fall back to loading the whole trail.
-export function TrailModal({ batch, supply, nameOf, onClose }) {
+// `docs`, when the deployment has a DocumentVault, adds the batch's private documents.
+export function TrailModal({ batch, supply, nameOf, onClose, docs }) {
   const [trail, setTrail] = useState(null);
   const [total, setTotal] = useState(0);
   const [more, setMore] = useState({ busy: false, error: null });
@@ -164,6 +166,7 @@ export function TrailModal({ batch, supply, nameOf, onClose }) {
         </div>
       )}
       <p className="mt-4 text-xs text-slate-500">Every entry is a confirmed, signed transaction. None can be edited or deleted.</p>
+      {docs && <BatchDocuments batch={batch} nameOf={nameOf} {...docs} />}
     </Modal>
   );
 }
