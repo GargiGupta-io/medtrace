@@ -8,6 +8,7 @@ import { RecallModal, TrailModal } from "../components/batch.jsx";
 import { PauseControl } from "../components/emergency.jsx";
 import { ForceReturnModal, HoldModal, RecallProgress } from "../components/safety.jsx";
 import { ReportCounts, SubmitReports } from "../components/reports.jsx";
+import { docsFor } from "../components/documents.jsx";
 
 const FILTERS = ["All", "Active", "Expiring", "Expired", "On hold", "Recalled"];
 
@@ -202,7 +203,7 @@ export default function RegulatorDashboard({ wallet, profile, pause }) {
       </div>
 
       {recalling && <RecallModal batch={recalling} inventory={wallet.contracts.inventory} nameOf={nameOf} onClose={() => setRecalling(null)} onDone={ledger.reload} />}
-      {tracing && <TrailModal batch={tracing} supply={wallet.contracts.supply} nameOf={nameOf} onClose={() => setTracing(null)} />}
+      {tracing && <TrailModal batch={tracing} supply={wallet.contracts.supply} nameOf={nameOf} onClose={() => setTracing(null)} docs={docsFor(wallet, ledger)} />}
       {holdFor && <HoldModal batch={holdFor} inventory={wallet.contracts.inventory} onClose={() => setHoldFor(null)} onDone={ledger.reload} />}
       {holding && (
         <HoldersModal
