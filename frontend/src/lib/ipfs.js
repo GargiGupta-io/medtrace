@@ -72,6 +72,13 @@ export async function uploadCertificate(file, jwt) {
   return upload(file, file.name, `medtrace-certificate-${file.name}`, jwt);
 }
 
+// An encrypted batch document (lib/vault.js). The bytes are ciphertext, and
+// the name says only which batch it belongs to, not what it is.
+export async function uploadSealedDocument(blob, batchId, jwt) {
+  if (blob.size > MAX_CERTIFICATE_BYTES + 1024) throw new Error("The document is over 10 MB.");
+  return upload(blob, `batch-${batchId}-document.bin`, `medtrace-batch-${batchId}-document`, jwt);
+}
+
 // A batch's public pack-commitment list. Holds no secrets: only hashes.
 export async function uploadSerialList(batchId, commitments, jwt) {
   const blob = new Blob([JSON.stringify({ batchId: batchId.toString(), commitments })], { type: "application/json" });
