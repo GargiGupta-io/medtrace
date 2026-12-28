@@ -23,20 +23,27 @@ async function main() {
   console.log(`Deployer: ${deployer.address}`);
   console.log(`Balance:  ${ethers.formatEther(balance)} ETH\n`);
 
-  // 1. Registry first. No dependencies. Deployer becomes the admin.
-  const registry = await ethers.deployContract("DrugRegistry", [deployer.address]);
+  // 0. The gasless-call forwarder. Every contract trusts it, permanently
+  //    (an immutable constructor argument), so it comes first.
+  const forwarder = await ethers.deployContract("MedTraceForwarder");
+  await forwarder.waitForDeployment();
+  const forwarderAddr = await forwarder.getAddress();
+  console.log(`Forwarder         ${forwarderAddr}`);
+
+  // 1. Registry. Deployer becomes the admin.
+  const registry = await ethers.deployContract("DrugRegistry", [deployer.address, forwarderAddr]);
   const registryReceipt = await registry.deploymentTransaction().wait();
   const registryAddr = await registry.getAddress();
   console.log(`DrugRegistry      ${registryAddr}`);
 
   // 2. SupplyChain reads the registry.
-  const supplyChain = await ethers.deployContract("SupplyChain", [registryAddr]);
+  const supplyChain = await ethers.deployContract("SupplyChain", [registryAddr, forwarderAddr]);
   await supplyChain.waitForDeployment();
   const supplyChainAddr = await supplyChain.getAddress();
   console.log(`SupplyChain       ${supplyChainAddr}`);
 
   // 3. InventoryManager reads both.
-  const inventory = await ethers.deployContract("InventoryManager", [registryAddr, supplyChainAddr]);
+  const inventory = await ethers.deployContract("InventoryManager", [registryAddr, supplyChainAddr, forwarderAddr]);
   await inventory.waitForDeployment();
   const inventoryAddr = await inventory.getAddress();
   console.log(`InventoryManager  ${inventoryAddr}`);
@@ -51,19 +58,14 @@ async function main() {
   const verifierAddr = await verifier.getAddress();
   console.log(`PoseidonT3        ${poseidonAddr}`);
   console.log(`ReportVerifier    ${verifierAddr}`);
-  const prescriptions = await ethers.deployContract("Prescriptions", [registryAddr, verifierAddr], {
+  const prescriptions = await ethers.deployContract("Prescriptions", [registryAddr, verifierAddr, forwarderAddr], {
     libraries: { PoseidonT3: poseidonAddr },
   });
   await prescriptions.waitForDeployment();
   const prescriptionsAddr = await prescriptions.getAddress();
   console.log(`Prescriptions     ${prescriptionsAddr}`);
 
-  // 5. The gasless-call forwarder, and the encrypted document vault that
-  //    and cold-chain monitor, which accept calls through it.
-  const forwarder = await ethers.deployContract("MedTraceForwarder");
-  await forwarder.waitForDeployment();
-  const forwarderAddr = await forwarder.getAddress();
-  console.log(`Forwarder         ${forwarderAddr}`);
+  // 5. The encrypted document vault and the cold-chain monitor.
   const vault = await ethers.deployContract("DocumentVault", [registryAddr, forwarderAddr]);
   await vault.waitForDeployment();
   const vaultAddr = await vault.getAddress();
@@ -110,13 +112,13 @@ async function main() {
 
   if (network.name === "sepolia") {
     console.log("\nVerify on Etherscan (wait ~1 minute first):");
-    console.log(`  npx hardhat verify --network sepolia ${registryAddr} ${deployer.address}`);
-    console.log(`  npx hardhat verify --network sepolia ${supplyChainAddr} ${registryAddr}`);
-    console.log(`  npx hardhat verify --network sepolia ${inventoryAddr} ${registryAddr} ${supplyChainAddr}`);
+    console.log(`  npx hardhat verify --network sepolia ${registryAddr} ${deployer.address} ${forwarderAddr}`);
+    console.log(`  npx hardhat verify --network sepolia ${supplyChainAddr} ${registryAddr} ${forwarderAddr}`);
+    console.log(`  npx hardhat verify --network sepolia ${inventoryAddr} ${registryAddr} ${supplyChainAddr} ${forwarderAddr}`);
     console.log(`  (libs.js: module.exports = { PoseidonT3: "${poseidonAddr}" };)`);
     console.log(`  npx hardhat verify --network sepolia --contract poseidon-solidity/PoseidonT3.sol:PoseidonT3 ${poseidonAddr}`);
     console.log(`  npx hardhat verify --network sepolia ${verifierAddr}`);
-    console.log(`  npx hardhat verify --network sepolia --libraries libs.js ${prescriptionsAddr} ${registryAddr} ${verifierAddr}`);
+    console.log(`  npx hardhat verify --network sepolia --libraries libs.js ${prescriptionsAddr} ${registryAddr} ${verifierAddr} ${forwarderAddr}`);
     console.log(`  npx hardhat verify --network sepolia ${forwarderAddr}`);
     console.log(`  npx hardhat verify --network sepolia ${vaultAddr} ${registryAddr} ${forwarderAddr}`);
     console.log(`  npx hardhat verify --network sepolia ${coldAddr} ${registryAddr} ${inventoryAddr} ${supplyChainAddr} ${forwarderAddr}`);
