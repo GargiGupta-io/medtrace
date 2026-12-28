@@ -63,9 +63,9 @@ async function prescriptionsFactory() {
   return { factory, verifier: await verifier.getAddress() };
 }
 
-async function deployPrescriptions(registry) {
+async function deployPrescriptions(registry, forwarder = "0x0000000000000000000000000000000000000000") {
   const { factory, verifier } = await prescriptionsFactory();
-  const rx = await factory.deploy(registry, verifier);
+  const rx = await factory.deploy(registry, verifier, forwarder);
   await rx.waitForDeployment();
   return rx;
 }
