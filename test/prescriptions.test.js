@@ -24,7 +24,7 @@ describe("Prescriptions", function () {
   async function deployFixture() {
     const [admin, scAccount, mfg, pharm, doctor, doctor2, stranger] = await ethers.getSigners();
     const registry = await ethers.deployContract("MockRegistryForInventory");
-    const inv = await ethers.deployContract("InventoryManager", [await registry.getAddress(), scAccount.address]);
+    const inv = await ethers.deployContract("InventoryManager", [await registry.getAddress(), scAccount.address, ethers.ZeroAddress]);
     const rx = await deployPrescriptions(await registry.getAddress());
     await registry.setRole(ADMIN, admin.address);
     await registry.setRole(MANUFACTURER, mfg.address);
@@ -57,8 +57,8 @@ describe("Prescriptions", function () {
   describe("wiring", function () {
     it("rejects a zero registry or verifier, and wires once, admin only", async function () {
       const { factory, verifier } = await prescriptionsFactory();
-      await expect(factory.deploy(ethers.ZeroAddress, verifier)).to.be.revertedWithCustomError(factory, "ZeroAddress");
-      await expect(factory.deploy(verifier, ethers.ZeroAddress)).to.be.revertedWithCustomError(factory, "ZeroAddress");
+      await expect(factory.deploy(ethers.ZeroAddress, verifier, ethers.ZeroAddress)).to.be.revertedWithCustomError(factory, "ZeroAddress");
+      await expect(factory.deploy(verifier, ethers.ZeroAddress, ethers.ZeroAddress)).to.be.revertedWithCustomError(factory, "ZeroAddress");
 
       const { rx, inv, stranger } = await loadFixture(deployFixture);
       await expect(rx.connect(stranger).setInventoryManager(stranger.address)).to.be.revertedWithCustomError(rx, "NotAdmin").withArgs(stranger.address);
@@ -74,7 +74,7 @@ describe("Prescriptions", function () {
       const registry = await ethers.deployContract("MockRegistryForInventory");
       await registry.setRole(ADMIN, admin.address);
       const rx = await deployPrescriptions(await registry.getAddress());
-      const inv = await ethers.deployContract("InventoryManager", [await registry.getAddress(), admin.address]);
+      const inv = await ethers.deployContract("InventoryManager", [await registry.getAddress(), admin.address, ethers.ZeroAddress]);
       await expect(rx.setInventoryManager(await inv.getAddress())).to.emit(rx, "InventoryManagerSet").withArgs(await inv.getAddress());
       await expect(inv.setPrescriptions(await rx.getAddress())).to.emit(inv, "PrescriptionsSet").withArgs(await rx.getAddress());
     });
@@ -180,7 +180,7 @@ describe("Prescriptions", function () {
       await inv.connect(mfg).flagRecall(1, "bad");
       await expect(inv.connect(pharm).dispensePrescribed(1, 5, 1, c.secret, LEAF)).to.be.revertedWithCustomError(inv, "BatchIsRecalled");
 
-      const lone = await ethers.deployContract("InventoryManager", [await registry.getAddress(), stranger.address]);
+      const lone = await ethers.deployContract("InventoryManager", [await registry.getAddress(), stranger.address, ethers.ZeroAddress]);
       await lone.connect(stranger).updateStock(2, ethers.ZeroAddress, pharm.address, 10);
       await expect(lone.connect(pharm).dispensePrescribed(2, 1, 1, c.secret, LEAF)).to.be.revertedWithCustomError(lone, "PrescriptionsNotSet");
     });
