@@ -4,8 +4,7 @@ import { isDisposable, makeNameOf } from "../lib/ledger.js";
 import { units } from "../lib/format.js";
 import { Button, Card, Stat } from "../components/ui.jsx";
 import { ReturnModal, WriteOffModal } from "../components/safety.jsx";
-import { DispatchModal, InTransit, IncomingConsignments, StockTable, TrailModal } from "../components/batch.jsx";
-import { docsFor } from "../components/documents.jsx";
+import { DispatchModal, IncomingConsignments, InTransit, StockTable, trailContext, TrailModal } from "../components/batch.jsx";
 
 // A distributor sits in the middle: accepts stock from manufacturers or other
 // distributors, and forwards it to pharmacies or other distributors.
@@ -92,7 +91,7 @@ export default function DistributorDashboard({ wallet, profile }) {
           onDone={ledger.reload}
         />
       )}
-      {tracing && <TrailModal batch={tracing} supply={wallet.contracts.supply} nameOf={nameOf} onClose={() => setTracing(null)} docs={docsFor(wallet, ledger)} />}
+      {tracing && <TrailModal batch={tracing} supply={wallet.contracts.supply} nameOf={nameOf} onClose={() => setTracing(null)} ctx={trailContext(wallet, ledger)} />}
       {returning && <ReturnModal batch={returning} supply={wallet.contracts.supply} nameOf={nameOf} onClose={() => setReturning(null)} onDone={ledger.reload} />}
       {writingOff && <WriteOffModal batch={writingOff} inventory={wallet.contracts.inventory} onClose={() => setWritingOff(null)} onDone={ledger.reload} />}
     </div>
