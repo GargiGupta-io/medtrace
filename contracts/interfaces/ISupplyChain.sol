@@ -8,7 +8,7 @@ pragma solidity ^0.8.24;
 ///
 ///      Implement as:
 ///        contract SupplyChain is ISupplyChain, ReentrancyGuard
-///        constructor(address registry)
+///        constructor(address registry, address trustedForwarder)
 ///
 ///      Admin checks: registry.hasRole(Roles.ADMIN, msg.sender).
 ///
