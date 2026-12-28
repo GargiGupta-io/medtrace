@@ -34,6 +34,12 @@ export default function Header({ wallet, profile, page }) {
           <div className="flex items-center gap-2 sm:gap-3">
             <Badge tone={network ? "teal" : "red"}>{network?.short ?? `Chain ${wallet.chainId}`}</Badge>
             {wallet.mode === "local" && <Badge tone="amber">Test account</Badge>}
+            {wallet.relayable && (
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs text-slate-600" title="On: you sign for free and MedTrace's relayer pays the network fee. Off: your wallet pays.">
+                <input type="checkbox" checked={wallet.gasless} onChange={(e) => wallet.setGasless(e.target.checked)} />
+                Gasless
+              </label>
+            )}
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium leading-tight">{profile.name || shortAddr(wallet.address)}</p>
               <p className="text-xs leading-tight text-slate-500">
