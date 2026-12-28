@@ -4,13 +4,12 @@ import { batchStatus, isDisposable, makeNameOf } from "../lib/ledger.js";
 import { useTx } from "../hooks/useTx.js";
 import { dateInputToSeconds, toDate, todayInput, units } from "../lib/format.js";
 import { Badge, Button, Card, Field, Modal, Stat, TxStatus, inputClass } from "../components/ui.jsx";
-import { DispatchModal, InTransit, RecallModal, TrailModal } from "../components/batch.jsx";
+import { DispatchModal, InTransit, RecallModal, trailContext, TrailModal } from "../components/batch.jsx";
 import { QrModal } from "../components/qr.jsx";
 import CertificateField from "../components/CertificateField.jsx";
 import { MAX_COMPOSITION_BYTES, MAX_NAME_BYTES, cidProblem, datesProblem, isCid, quantityProblem, textProblem } from "../lib/validate.js";
 import { HoldModal, RecallProgress, WriteOffModal } from "../components/safety.jsx";
 import { SerialiseModal } from "../components/packs.jsx";
-import { docsFor } from "../components/documents.jsx";
 
 export default function ManufacturerDashboard({ wallet, profile }) {
   const ledger = useManufacturerLedger(wallet);
@@ -94,7 +93,7 @@ export default function ManufacturerDashboard({ wallet, profile }) {
       )}
       {recalling && <RecallModal batch={recalling} inventory={wallet.contracts.inventory} nameOf={nameOf} onClose={() => setRecalling(null)} onDone={ledger.reload} />}
       {qrFor && <QrModal batch={qrFor} onClose={() => setQrFor(null)} />}
-      {tracing && <TrailModal batch={tracing} supply={wallet.contracts.supply} nameOf={nameOf} onClose={() => setTracing(null)} docs={docsFor(wallet, ledger)} />}
+      {tracing && <TrailModal batch={tracing} supply={wallet.contracts.supply} nameOf={nameOf} onClose={() => setTracing(null)} ctx={trailContext(wallet, ledger)} />}
       {holding && <HoldModal batch={holding} inventory={wallet.contracts.inventory} onClose={() => setHolding(null)} onDone={ledger.reload} />}
       {rxFor && <RxOnlyModal batch={rxFor} inventory={wallet.contracts.inventory} onClose={() => setRxFor(null)} onDone={ledger.reload} />}
       {coding && <SerialiseModal batch={coding} inventory={wallet.contracts.inventory} onClose={() => setCoding(null)} onDone={ledger.reload} />}
