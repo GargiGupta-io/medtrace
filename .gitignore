@@ -41,3 +41,6 @@ caliper/log/
 reports/
 frontend/public/dev-report.json
 frontend/public/caliper/
+
+# Event index, built by frontend/scripts/build-index.mjs in CI
+frontend/public/index/
