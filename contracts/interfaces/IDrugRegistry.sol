@@ -10,7 +10,7 @@ import {IAccessControl} from "@openzeppelin/contracts/access/IAccessControl.sol"
 ///
 ///      Implement as:
 ///        contract DrugRegistry is IDrugRegistry, AccessControl, ReentrancyGuard
-///        constructor(address admin)   // grants Roles.ADMIN to `admin`
+///        constructor(address admin, address trustedForwarder)   // grants Roles.ADMIN to `admin`
 ///
 ///      Roles come from contracts/libraries/Roles.sol.
 ///      Batch IDs start at 1, so 0 always means "no batch".
