@@ -8,6 +8,7 @@ import { RecallModal, trailContext, TrailModal } from "../components/batch.jsx";
 import { PauseControl } from "../components/emergency.jsx";
 import { ForceReturnModal, HoldModal, RecallProgress } from "../components/safety.jsx";
 import { ReportCounts, SubmitReports } from "../components/reports.jsx";
+import { RiskWatch } from "../components/risk.jsx";
 
 const FILTERS = ["All", "Active", "Expiring", "Expired", "On hold", "Recalled"];
 
@@ -62,6 +63,8 @@ export default function RegulatorDashboard({ wallet, profile, pause }) {
         <Stat label="Recalls issued" value={ledger.recalls.length} />
         <Stat label="Unsafe stock still held" value={attention.length} hint="Recalled, on-hold, expired or stranded units still out there" />
       </div>
+
+      <RiskWatch contracts={wallet.contracts} fromBlock={wallet.deployment.deployedBlock ?? 0} participants={ledger.participants} refreshKey={ledger.loadedAt} />
 
       {ledger.error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">Couldn't load the ledger: {ledger.error}</p>}
 
