@@ -1,0 +1,23 @@
+# MedTrace relayer. Free tier: Workers (100,000 requests a day) and KV.
+#
+#   npm install
+#   npx wrangler login
+#   npx wrangler kv namespace create LIMITS    # paste its id below
+#   npx wrangler secret put RELAYER_KEY        # the relayer wallet's private key
+#   npm run deploy
+#
+# RELAYER_KEY is a secret, never in this file or the repo. Use a fresh wallet
+# holding only a little test ETH: it is the only thing the relayer can lose.
+name = "medtrace-relayer"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://gargigupta-io.github.io,http://localhost:5173"
+# Per signer (relayed calls) and per internet address (patient reports), per day.
+DAILY_RELAYS = "60"
+DAILY_REPORTS = "10"
+
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
