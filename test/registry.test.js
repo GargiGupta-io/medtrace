@@ -13,7 +13,7 @@ const CID = "bafkreigh2akiscaildc";
 
 async function deployFixture() {
   const [admin, mfg, dist, stranger, inventory] = await ethers.getSigners();
-  const registry = await ethers.deployContract("DrugRegistry", [admin.address]);
+  const registry = await ethers.deployContract("DrugRegistry", [admin.address, ethers.ZeroAddress]);
   const mockSC = await ethers.deployContract("MockSupplyChainForRegistry");
   await registry.setSupplyChain(await mockSC.getAddress());
   await registry.setInventoryManager(inventory.address);
@@ -38,7 +38,7 @@ describe("DrugRegistry", function () {
 
     it("rejects a zero admin", async function () {
       const registry = await ethers.getContractFactory("DrugRegistry");
-      await expect(registry.deploy(ethers.ZeroAddress)).to.be.revertedWithCustomError(registry, "ZeroAddress");
+      await expect(registry.deploy(ethers.ZeroAddress, ethers.ZeroAddress)).to.be.revertedWithCustomError(registry, "ZeroAddress");
     });
 
     it("refuses to set SupplyChain twice", async function () {
@@ -53,14 +53,14 @@ describe("DrugRegistry", function () {
 
     it("refuses zero addresses when wiring", async function () {
       const [admin] = await ethers.getSigners();
-      const registry = await ethers.deployContract("DrugRegistry", [admin.address]);
+      const registry = await ethers.deployContract("DrugRegistry", [admin.address, ethers.ZeroAddress]);
       await expect(registry.setSupplyChain(ethers.ZeroAddress)).to.be.revertedWithCustomError(registry, "ZeroAddress");
       await expect(registry.setInventoryManager(ethers.ZeroAddress)).to.be.revertedWithCustomError(registry, "ZeroAddress");
     });
 
     it("lets only the admin wire the contracts", async function () {
       const [admin, other] = await ethers.getSigners();
-      const registry = await ethers.deployContract("DrugRegistry", [admin.address]);
+      const registry = await ethers.deployContract("DrugRegistry", [admin.address, ethers.ZeroAddress]);
       await expect(registry.connect(other).setSupplyChain(other.address))
         .to.be.revertedWithCustomError(registry, "AccessControlUnauthorizedAccount")
         .withArgs(other.address, ADMIN);
@@ -640,7 +640,7 @@ describe("DrugRegistry", function () {
   describe("v2: wiring events", function () {
     it("announces each wired address", async function () {
       const [admin, sc, inv] = await ethers.getSigners();
-      const registry = await ethers.deployContract("DrugRegistry", [admin.address]);
+      const registry = await ethers.deployContract("DrugRegistry", [admin.address, ethers.ZeroAddress]);
       await expect(registry.setSupplyChain(sc.address)).to.emit(registry, "SupplyChainSet").withArgs(sc.address);
       await expect(registry.setInventoryManager(inv.address)).to.emit(registry, "InventoryManagerSet").withArgs(inv.address);
     });
