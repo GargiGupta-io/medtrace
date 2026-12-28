@@ -235,6 +235,26 @@ These tighten the design in synopsis §7. The interfaces are the final word.
    operator, though a down relayer only means paying your own fee (the
    header's Gasless switch).
 
+14. **A risk watch with an AI briefing, where the AI never scores.** A
+   regulator watching hundreds of batches needs to know where to look first.
+   The scoring is plain rules over the public ledger (`frontend/src/lib/risk.js`),
+   each worth fixed points with its reason in words, so any score can be
+   checked by hand:
+   - Batches: temperature excursions, anonymous reaction reports, refused or
+     uncollected consignments, recalled stock still unaccounted for, holds,
+     and stock close to expiry.
+   - Participants: consignments of theirs that were refused, recalled stock
+     they still hold, excursions on their loggers, and consignments they let
+     lapse.
+
+   On request, the relayer's `/analyse` endpoint asks a Workers AI model
+   (free tier, `@cf/google/gemma-4-26b-a4b-it`, JSON-schema output) to order
+   the findings and suggest a next step for each. It sees only the findings,
+   and any subject it names that wasn't in them is dropped, so it can't invent
+   a batch. Labels come from the findings, not the model. Limits: the rules
+   are a starting point, not a trained model, and the briefing is a draft for
+   an inspector to check, which the page says.
+
 ---
 
 ## Benchmarking with Hyperledger Caliper (Tarun, Sahil)
@@ -367,7 +387,9 @@ npm run deploy                              # prints the Worker's URL
 Then set the repository variable `RELAYER_URL` to that URL (Settings →
 Secrets and variables → Actions → Variables) and the site offers gasless on
 the next publish. Locally, put `VITE_RELAYER_URL=...` in `frontend/.env.local`.
-`GET /health` shows the relayer's address and balance. Set
+`GET /health` shows the relayer's address and balance. The same Worker
+writes the risk watch's briefings (`POST /analyse`, design note 14) through
+its Workers AI binding; that needs no key and spends no ETH. Set
 `WRANGLER_SEND_METRICS=false` to keep wrangler from sending usage telemetry.
 
 ## Deployment (Gargi)
