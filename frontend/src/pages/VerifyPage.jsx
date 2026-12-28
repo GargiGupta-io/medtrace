@@ -7,6 +7,8 @@ import { IPFS_GATEWAY } from "../lib/ipfs.js";
 import { Button, Card, inputClass } from "../components/ui.jsx";
 import { BatchQr, QrScanner } from "../components/qr.jsx";
 import { commitmentOf, loadSerialList } from "../lib/serials.js";
+import { batchTemperatures } from "../lib/coldchain.js";
+import { ColdChainSummary } from "../components/coldchain.jsx";
 
 // Anyone can check a medicine here: no wallet, no account. A batch that a
 // licensed manufacturer never registered has no on-chain identity, so it
@@ -100,7 +102,7 @@ async function checkPack(inventory, batchId, secret) {
 
 async function verify(deployment, batchId, pack) {
   const provider = readProvider();
-  const { registry, supply, inventory } = getContracts(deployment, provider);
+  const { registry, supply, inventory, cold } = getContracts(deployment, provider);
   const from = deployment.deployedBlock ?? 0;
   let batch;
   try {
@@ -127,7 +129,9 @@ async function verify(deployment, batchId, pack) {
   }
   const hold = holds.length ? { reason: holds.at(-1).args.reason, by: holds.at(-1).args.issuedBy } : null;
   const packResult = pack ? await checkPack(inventory, batchId, pack) : null;
-  return { pack: packResult, batch, participants, trail: [...trail], recalled, recall, quarantined, hold, nameOf: makeNameOf(participants, deployment.contracts.SupplyChain) };
+  // v5 deployments monitor temperature; a failure here shouldn't hide the rest.
+  const temps = cold ? await batchTemperatures(cold, batchId, from).catch(() => null) : null;
+  return { temps, pack: packResult, batch, participants, trail: [...trail], recalled, recall, quarantined, hold, nameOf: makeNameOf(participants, deployment.contracts.SupplyChain) };
 }
 
 function PackVerdict({ pack, nameOf }) {
@@ -194,6 +198,11 @@ function BatchReport({ r }) {
       <Card title="QR code for this batch" subtitle="The code printed on every pack. Scanning it opens this page.">
         <BatchQr batchId={b.batchId.toString()} drugName={b.drugName} size={160} />
       </Card>
+      {r.temps?.range && (
+        <Card title="Temperature" subtitle="Signed summaries from the data loggers that travelled with it.">
+          <ColdChainSummary t={r.temps} />
+        </Card>
+      )}
       <Card title="Where it has been" subtitle="Every handoff, signed by the party that made it.">
         <ol className="relative space-y-4 border-l border-slate-200 pl-5">
           {r.trail.map((t, i) => (
