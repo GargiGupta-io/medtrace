@@ -76,7 +76,39 @@ async function main() {
   await send(supply.connect(pharm).acceptConsignment(insulin));
   await send(inventory.connect(reg).flagRecall(insulin, "Cold-chain breach reported at Goa plant"));
 
-  console.log(`Seeded: batches ${para}, ${amox}, ${insulin}.`);
+  // Vaccine (v5 deployments): kept at 2–8 °C, watched by the distributor's
+  // data logger. Five good hours, then a spike, which puts it on hold.
+  let vaccine = null;
+  if (contracts.ColdChain) {
+    console.log("Logging temperatures...");
+    const cold = await ethers.getContractAt("IColdChain", contracts.ColdChain);
+    await send(registry.connect(mfg).registerBatch("Hepatitis B Vaccine", "Recombinant HBsAg 20 mcg/ml", now - 3 * DAY, now + 300 * DAY, 2000, "bafkreivaccineqacertificate000000004"));
+    vaccine = first + 3;
+    await send(cold.connect(mfg).setRange(vaccine, 200, 800));
+    await send(supply.connect(mfg).transferCustody(vaccine, dist1.address, 600, "Goa plant to Bengaluru cold store"));
+    await send(supply.connect(dist1).acceptConsignment(vaccine));
+    const logger = new ethers.Wallet(ethers.id("medtrace demo data logger"));
+    if ((await cold.sensorInfo(logger.address)).owner === ethers.ZeroAddress) {
+      await send(cold.connect(dist1).registerSensor(logger.address, "Reefer truck KA-19 logger"));
+    }
+    const { chainId } = await ethers.provider.getNetwork();
+    const domain = { name: "MedTraceColdChain", version: "1", chainId, verifyingContract: contracts.ColdChain };
+    const types = {
+      Summary: ["uint256 batchId", "uint64 windowStart", "uint64 windowEnd", "int16 minCentiC", "int16 maxCentiC", "uint32 count", "bytes32 readingsHash"].map((f) => {
+        const [type, name] = f.split(" ");
+        return { name, type };
+      }),
+    };
+    const t = (await ethers.provider.getBlock("latest")).timestamp;
+    const hours = [[410, 560], [430, 610], [390, 540], [450, 620], [420, 590], [470, 1140]];
+    for (let h = 0; h < hours.length; h++) {
+      const end = t - (hours.length - 1 - h) * 3600;
+      const summary = { batchId: vaccine, windowStart: end - 3600, windowEnd: end, minCentiC: hours[h][0], maxCentiC: hours[h][1], count: 60, readingsHash: ethers.id(`demo log ${h}`) };
+      await send(cold.connect(admin).submitReading(summary, await logger.signTypedData(domain, types, summary)));
+    }
+  }
+
+  console.log(`Seeded: batches ${para}, ${amox}, ${insulin}${vaccine ? `, ${vaccine}` : ""}.`);
   for (const [signer, name] of people) console.log(`  ${name.padEnd(26)} ${signer.address}`);
 }
 
