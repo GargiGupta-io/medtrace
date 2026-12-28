@@ -4,11 +4,10 @@ import { EXPIRY_WARNING_DAYS, isDisposable, makeNameOf } from "../lib/ledger.js"
 import { daysUntil, toDate, units } from "../lib/format.js";
 import { Button, Card, Stat } from "../components/ui.jsx";
 import { ReturnModal, WriteOffModal } from "../components/safety.jsx";
-import { IncomingConsignments, StockTable, TrailModal } from "../components/batch.jsx";
+import { IncomingConsignments, StockTable, trailContext, TrailModal } from "../components/batch.jsx";
 import { DispenseModal, ReorderModal } from "../components/pharmacy.jsx";
 import { PackDispenseModal } from "../components/packs.jsx";
 import { FillPrescription } from "../components/fill.jsx";
-import { docsFor } from "../components/documents.jsx";
 
 // The last stop: medicine leaves the ledger here, into a patient's hands.
 // The contract refuses to dispense anything expired or recalled.
@@ -142,7 +141,7 @@ export default function PharmacyDashboard({ wallet, profile }) {
           <DispenseModal batch={dispensing} inventory={wallet.contracts.inventory} onClose={() => setDispensing(null)} onDone={ledger.reload} />
         ))}
       {reorder && <ReorderModal batch={reorder} inventory={wallet.contracts.inventory} onClose={() => setReorder(null)} onDone={ledger.reload} />}
-      {tracing && <TrailModal batch={tracing} supply={wallet.contracts.supply} nameOf={nameOf} onClose={() => setTracing(null)} docs={docsFor(wallet, ledger)} />}
+      {tracing && <TrailModal batch={tracing} supply={wallet.contracts.supply} nameOf={nameOf} onClose={() => setTracing(null)} ctx={trailContext(wallet, ledger)} />}
       {returning && <ReturnModal batch={returning} supply={wallet.contracts.supply} nameOf={nameOf} onClose={() => setReturning(null)} onDone={ledger.reload} />}
       {writingOff && <WriteOffModal batch={writingOff} inventory={wallet.contracts.inventory} onClose={() => setWritingOff(null)} onDone={ledger.reload} />}
     </div>
