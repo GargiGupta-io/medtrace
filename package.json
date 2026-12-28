@@ -15,9 +15,11 @@
     "node": "hardhat --config hardhat.config.js node",
     "deploy:local": "hardhat --config hardhat.config.js run scripts/deploy.js --network localhost",
     "deploy:sepolia": "hardhat --config hardhat.config.js run scripts/deploy.js --network sepolia",
+    "deploy:base-sepolia": "hardhat --config hardhat.config.js run scripts/deploy.js --network baseSepolia",
     "clean": "hardhat --config hardhat.config.js clean",
     "seed:local": "hardhat --config hardhat.config.js run scripts/seed.js --network localhost",
     "seed:sepolia": "hardhat --config hardhat.config.js run scripts/seed-sepolia.js --network sepolia",
+    "seed:base-sepolia": "hardhat --config hardhat.config.js run scripts/seed-sepolia.js --network baseSepolia",
     "upload:cert": "node scripts/upload-certificate.js",
     "build:zk": "node scripts/build-zk.mjs"
   },
