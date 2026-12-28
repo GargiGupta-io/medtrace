@@ -2,13 +2,14 @@
 pragma solidity ^0.8.24;
 
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {ERC2771Context} from "@openzeppelin/contracts/metatx/ERC2771Context.sol";
 import {MerkleProof} from "@openzeppelin/contracts/utils/cryptography/MerkleProof.sol";
 import {IInventoryManager} from "./interfaces/IInventoryManager.sol";
 import {IDrugRegistry} from "./interfaces/IDrugRegistry.sol";
 import {IPrescriptions} from "./interfaces/IPrescriptions.sol";
 import {Roles} from "./libraries/Roles.sol";
 
-contract InventoryManager is IInventoryManager, ReentrancyGuard {
+contract InventoryManager is IInventoryManager, ReentrancyGuard, ERC2771Context {
     uint256 public constant EXPIRY_WARNING_WINDOW = 30 days;
 
     IDrugRegistry public immutable registry;
@@ -42,7 +43,7 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
 
     /// @dev Both addresses are immutable, so a mistake here can only be fixed
     ///      by redeploying; catch the obvious one now.
-    constructor(address registry_, address supplyChain_) {
+    constructor(address registry_, address supplyChain_, address trustedForwarder) ERC2771Context(trustedForwarder) {
         if (registry_ == address(0) || supplyChain_ == address(0)) {
             revert ZeroAddress();
         }
@@ -97,8 +98,8 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
     /// @dev The batch's original manufacturer, and only while it still holds
     ///      MANUFACTURER: a revoked manufacturer loses recall and quarantine powers.
     function _isOwnManufacturer(uint256 batchId) private view returns (bool) {
-        return msg.sender == registry.getManufacturer(batchId) &&
-            registry.hasRole(Roles.MANUFACTURER, msg.sender);
+        return _msgSender() == registry.getManufacturer(batchId) &&
+            registry.hasRole(Roles.MANUFACTURER, _msgSender());
     }
 
     /// @dev Once per batch: the first move or dispense inside the window warns,
@@ -125,8 +126,8 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         address to,
         uint256 quantity
     ) external override {
-        if (msg.sender != supplyChain) {
-            revert CallerNotSupplyChain(msg.sender);
+        if (_msgSender() != supplyChain) {
+            revert CallerNotSupplyChain(_msgSender());
         }
 
         if (quantity == 0) {
@@ -154,8 +155,8 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
             revert Paused();
         }
 
-        if (!registry.hasRole(Roles.PHARMACY, msg.sender)) {
-            revert NotPharmacy(msg.sender);
+        if (!registry.hasRole(Roles.PHARMACY, _msgSender())) {
+            revert NotPharmacy(_msgSender());
         }
 
         if (quantity == 0) {
@@ -176,14 +177,14 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
     }
 
     function _recordDispense(uint256 batchId, uint256 quantity) private {
-        _debit(batchId, msg.sender, quantity, true);
+        _debit(batchId, _msgSender(), quantity, true);
         totalDispensed[batchId] += quantity;
 
         dispensingLog[batchId].push(
-            DispenseRecord(msg.sender, quantity, uint64(block.timestamp))
+            DispenseRecord(_msgSender(), quantity, uint64(block.timestamp))
         );
 
-        emit DrugDispensed(batchId, msg.sender, quantity);
+        emit DrugDispensed(batchId, _msgSender(), quantity);
         _maybeWarnExpiry(batchId);
     }
 
@@ -221,12 +222,12 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         _recordDispense(batchId, quantity);
 
         // Interaction last. Any prescription rule it breaks undoes the dispense.
-        rx.recordFill(rxId, claimSecret, batchId, quantity, msg.sender, reportLeaf);
+        rx.recordFill(rxId, claimSecret, batchId, quantity, _msgSender(), reportLeaf);
     }
 
     function setPrescriptionOnly(uint256 batchId) external override {
         if (!_isOwnManufacturer(batchId)) {
-            revert NotBatchManufacturer(msg.sender);
+            revert NotBatchManufacturer(_msgSender());
         }
 
         if (prescriptionOnly[batchId]) {
@@ -238,8 +239,8 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
     }
 
     function setPrescriptions(address prescriptions_) external override {
-        if (!registry.hasRole(Roles.ADMIN, msg.sender)) {
-            revert NotAdmin(msg.sender);
+        if (!registry.hasRole(Roles.ADMIN, _msgSender())) {
+            revert NotAdmin(_msgSender());
         }
 
         if (prescriptions_ == address(0)) {
@@ -255,8 +256,8 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
     }
 
     function setColdChain(address coldChain_) external override {
-        if (!registry.hasRole(Roles.ADMIN, msg.sender)) {
-            revert NotAdmin(msg.sender);
+        if (!registry.hasRole(Roles.ADMIN, _msgSender())) {
+            revert NotAdmin(_msgSender());
         }
 
         if (coldChain_ == address(0)) {
@@ -291,7 +292,7 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         string calldata listCid
     ) external override {
         if (!_isOwnManufacturer(batchId)) {
-            revert NotBatchManufacturer(msg.sender);
+            revert NotBatchManufacturer(_msgSender());
         }
 
         if (serials[batchId].root != bytes32(0)) {
@@ -317,7 +318,7 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
 
     function withdrawSerials(uint256 batchId) external override {
         if (!_isOwnManufacturer(batchId)) {
-            revert NotBatchManufacturer(msg.sender);
+            revert NotBatchManufacturer(_msgSender());
         }
 
         SerialSet storage set = serials[batchId];
@@ -359,7 +360,7 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         IPrescriptions rx = _prescriptionsOrRevert();
         _dispenseSerials(batchId, secrets, proofs);
 
-        rx.recordFill(rxId, claimSecret, batchId, secrets.length, msg.sender, reportLeaf);
+        rx.recordFill(rxId, claimSecret, batchId, secrets.length, _msgSender(), reportLeaf);
     }
 
     function _checkSerialised(
@@ -399,9 +400,9 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
                 revert SerialAlreadyDispensed(batchId, commitment, use.pharmacy, use.timestamp);
             }
 
-            use.pharmacy = msg.sender;
+            use.pharmacy = _msgSender();
             use.timestamp = uint64(block.timestamp);
-            emit SerialDispensed(batchId, commitment, msg.sender);
+            emit SerialDispensed(batchId, commitment, _msgSender());
         }
 
         set.used += uint64(secrets.length);
@@ -412,8 +413,8 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         uint256 batchId,
         string calldata reason
     ) external override nonReentrant {
-        if (!_isOwnManufacturer(batchId) && !registry.hasRole(Roles.REGULATOR, msg.sender)) {
-            revert NotAuthorisedToRecall(msg.sender);
+        if (!_isOwnManufacturer(batchId) && !registry.hasRole(Roles.REGULATOR, _msgSender())) {
+            revert NotAuthorisedToRecall(_msgSender());
         }
 
         if (recalled[batchId]) {
@@ -425,7 +426,7 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         delete quarantined[batchId];
         delete quarantinedByRegulator[batchId];
 
-        emit BatchRecalled(batchId, msg.sender, reason);
+        emit BatchRecalled(batchId, _msgSender(), reason);
 
         registry.setBatchStatus(
             batchId,
@@ -439,10 +440,10 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
     ) external override nonReentrant {
         // A cold-chain hold has a regulator's standing: the manufacturer
         // can't wave away its own excursion.
-        bool isRegulator = registry.hasRole(Roles.REGULATOR, msg.sender) ||
-            (msg.sender == coldChain && coldChain != address(0));
+        bool isRegulator = registry.hasRole(Roles.REGULATOR, _msgSender()) ||
+            (_msgSender() == coldChain && coldChain != address(0));
         if (!isRegulator && !_isOwnManufacturer(batchId)) {
-            revert NotAuthorisedToQuarantine(msg.sender);
+            revert NotAuthorisedToQuarantine(_msgSender());
         }
 
         if (recalled[batchId]) {
@@ -456,7 +457,7 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
         quarantined[batchId] = true;
         quarantinedByRegulator[batchId] = isRegulator;
 
-        emit BatchQuarantined(batchId, msg.sender, reason);
+        emit BatchQuarantined(batchId, _msgSender(), reason);
 
         registry.setBatchStatus(
             batchId,
@@ -473,16 +474,16 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
 
         // A regulator can always release. The manufacturer can release only a
         // hold it placed itself, never one a regulator imposed.
-        bool allowed = registry.hasRole(Roles.REGULATOR, msg.sender) ||
+        bool allowed = registry.hasRole(Roles.REGULATOR, _msgSender()) ||
             (!quarantinedByRegulator[batchId] && _isOwnManufacturer(batchId));
         if (!allowed) {
-            revert NotAuthorisedToQuarantine(msg.sender);
+            revert NotAuthorisedToQuarantine(_msgSender());
         }
 
         delete quarantined[batchId];
         delete quarantinedByRegulator[batchId];
 
-        emit QuarantineReleased(batchId, msg.sender);
+        emit QuarantineReleased(batchId, _msgSender());
 
         registry.setBatchStatus(
             batchId,
@@ -505,14 +506,14 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
             revert StockNotDisposable(batchId);
         }
 
-        _debit(batchId, msg.sender, quantity, false);
+        _debit(batchId, _msgSender(), quantity, false);
         totalDestroyed[batchId] += quantity;
 
         destructionLog[batchId].push(
-            DestructionRecord(msg.sender, quantity, uint64(block.timestamp), reason)
+            DestructionRecord(_msgSender(), quantity, uint64(block.timestamp), reason)
         );
 
-        emit StockDestroyed(batchId, msg.sender, quantity, reason);
+        emit StockDestroyed(batchId, _msgSender(), quantity, reason);
     }
 
     function setReorderThreshold(
@@ -523,8 +524,8 @@ contract InventoryManager is IInventoryManager, ReentrancyGuard {
             revert BatchNotFound(batchId);
         }
 
-        reorderThreshold[msg.sender][batchId] = threshold;
-        emit ReorderThresholdSet(batchId, msg.sender, threshold);
+        reorderThreshold[_msgSender()][batchId] = threshold;
+        emit ReorderThresholdSet(batchId, _msgSender(), threshold);
     }
 
     function checkExpiry(
