@@ -1,5 +1,6 @@
 import { queryAll, readMany } from "./contracts.js";
 import { daysUntil, shortAddr } from "./format.js";
+import { deployments } from "./config.js";
 
 export const EXPIRY_WARNING_DAYS = 30;
 
@@ -41,6 +42,13 @@ export const loadOutgoing = (supply, address, fromBlock) => loadPending(supply, 
 // Consignments waiting for ME to accept or reject.
 export const loadIncoming = (supply, address, fromBlock) => loadPending(supply, supply.filters.CustodyTransferInitiated(null, null, address), fromBlock);
 
+// Contracts that act in their own right, such as the cold-chain monitor
+// putting a batch on hold, named for every known deployment.
+const SYSTEM_NAMES = {};
+for (const d of Object.values(deployments)) {
+  if (d.contracts.ColdChain) SYSTEM_NAMES[d.contracts.ColdChain.toLowerCase()] = "Cold-chain monitor";
+}
+
 // Turns an address into a readable name. The zero address means "manufactured",
 // and the SupplyChain contract's own address is stock in transit (escrow).
 export function makeNameOf(participants, escrowAddress) {
@@ -48,7 +56,7 @@ export function makeNameOf(participants, escrowAddress) {
   return (addr) => {
     if (!addr || /^0x0+$/.test(addr)) return "Manufactured";
     if (addr.toLowerCase() === escrow) return "In transit";
-    return participants[addr.toLowerCase()]?.name ?? shortAddr(addr);
+    return participants[addr.toLowerCase()]?.name ?? SYSTEM_NAMES[addr.toLowerCase()] ?? shortAddr(addr);
   };
 }
 
