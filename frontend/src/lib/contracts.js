@@ -52,6 +52,7 @@ export async function queryAll(contract, filter, fromBlock = 0, chunk = 9000) {
   // cached.events holds every match from fromBlock to cached.through, all final.
   let cached = logCache.get(key);
   if (cached && latest < cached.through) cached = null; // a restarted local node
+  cached ??= fromIndex(await eventIndex(chainId), contract, address, topics, fromBlock);
 
   const start = cached ? cached.through + 1 : fromBlock;
   const fresh = [];
@@ -65,11 +66,50 @@ export async function queryAll(contract, filter, fromBlock = 0, chunk = 9000) {
   return [...settled, ...fresh.filter((e) => e.blockNumber > through)];
 }
 
+// The event index (frontend/scripts/build-index.mjs): every final event the
+// contracts have emitted, published with the site and refreshed hourly. Only
+// the blocks after it are read from the RPC, which matters twice over: one
+// request instead of dozens, and the free read RPC no longer keeps old logs.
+const indexes = new Map();
+function eventIndex(chainId) {
+  const id = String(chainId);
+  if (!indexes.has(id)) {
+    indexes.set(
+      id,
+      fetch(`${import.meta.env.BASE_URL}index/${id}.json`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((ix) => (ix?.v === 1 && String(ix.chainId) === id ? ix : null))
+        .catch(() => null) // no index (a local chain, or the dev server): read the chain
+    );
+  }
+  return indexes.get(id);
+}
+
+const topicMatches = (want, got) => want == null || (Array.isArray(want) ? want.some((w) => w?.toLowerCase() === got) : want.toLowerCase() === got);
+
+// The matching events from the index, shaped like queryFilter's results as
+// far as the app uses them, or null when the index doesn't cover the query.
+function fromIndex(ix, contract, address, topics, fromBlock) {
+  const addr = address.toLowerCase();
+  if (!ix || !ix.addresses.includes(addr) || fromBlock < ix.fromBlock || ix.through < fromBlock) return null;
+  const events = [];
+  for (const [a, blockNumber, transactionHash, index, data, ...logTopics] of ix.logs) {
+    if (a !== addr || blockNumber < fromBlock) continue;
+    if (!(topics ?? []).every((want, i) => topicMatches(want, logTopics[i]))) continue;
+    const parsed = contract.interface.parseLog({ topics: logTopics, data });
+    if (!parsed) continue;
+    events.push({ address, blockNumber, transactionHash, index, data, topics: logTopics, args: parsed.args, eventName: parsed.name, fragment: parsed.fragment });
+  }
+  return { events, through: ix.through };
+}
+
 // Block timestamps never change once a block is final, so each is fetched once.
 const blockTimes = new Map();
 export async function blockTime(provider, blockNumber) {
   const { chainId } = await provider.getNetwork();
   const key = `${chainId}:${blockNumber}`;
+  const indexed = (await eventIndex(chainId))?.times?.[blockNumber];
+  if (indexed !== undefined) return indexed;
   if (!blockTimes.has(key)) blockTimes.set(key, provider.getBlock(blockNumber).then((b) => b.timestamp));
   try {
     return await blockTimes.get(key);
