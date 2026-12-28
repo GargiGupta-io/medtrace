@@ -24,7 +24,7 @@ describe("Anonymous recall reports", function () {
   async function filledFixture() {
     const [admin, scAccount, mfg, pharm, doctor, stranger] = await ethers.getSigners();
     const registry = await ethers.deployContract("MockRegistryForInventory");
-    const inv = await ethers.deployContract("InventoryManager", [await registry.getAddress(), scAccount.address]);
+    const inv = await ethers.deployContract("InventoryManager", [await registry.getAddress(), scAccount.address, ethers.ZeroAddress]);
     const rx = await deployPrescriptions(await registry.getAddress());
     await registry.setRole(ADMIN, admin.address);
     await registry.setRole(MANUFACTURER, mfg.address);
