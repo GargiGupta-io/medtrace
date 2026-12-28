@@ -4,6 +4,8 @@ import { readMany } from "../lib/contracts.js";
 import { units } from "../lib/format.js";
 import { KIND, decodeReport, encodeReport, kindLabel, loadLeaves, nullifierOf, proveReport, submitReport } from "../lib/zk.js";
 import { Badge, Button, Card, Modal, TxStatus, inputClass } from "./ui.jsx";
+import { relayReport, relayerHealth } from "../lib/relay.js";
+import { txLink } from "../lib/config.js";
 
 // How many patients have anonymously reported on a batch. Optional: older
 // deployments have no reports, and the line just doesn't show.
@@ -98,7 +100,7 @@ export function PatientReports({ prescriptions, fromBlock, reportKey, fills }) {
         ))}
       </ul>
       <p className="mt-3 text-xs text-slate-500">Building a report takes a few seconds and downloads about 7 MB the first time. Each prescription can send each kind of report about a batch once.</p>
-      {report && <ReportReady report={report} onClose={() => setReport(null)} />}
+      {report && <ReportReady report={report} prescriptions={prescriptions} onClose={() => setReport(null)} />}
     </Card>
   );
 }
@@ -112,8 +114,27 @@ function ReportButton({ filed, busy, id, onClick, children }) {
   );
 }
 
-function ReportReady({ report, onClose }) {
+function ReportReady({ report, prescriptions, onClose }) {
   const [copied, setCopied] = useState(false);
+  const [chainId, setChainId] = useState(null); // set when the relayer serves this chain
+  const [sent, setSent] = useState(null); // { hash } | { error } | { busy }
+  useEffect(() => {
+    let live = true;
+    Promise.all([relayerHealth(), prescriptions.runner.provider.getNetwork()]).then(([h, n]) => {
+      if (live && h?.chains?.includes(Number(n.chainId))) setChainId(Number(n.chainId));
+    }, () => {});
+    return () => {
+      live = false;
+    };
+  }, [prescriptions]);
+  const sendNow = async () => {
+    setSent({ busy: true });
+    try {
+      setSent({ hash: await relayReport(chainId, decodeReport(report.text)) });
+    } catch (e) {
+      setSent({ error: e.message });
+    }
+  };
   if (report.error) {
     return (
       <Modal title="Couldn't build the report" onClose={onClose}>
@@ -142,12 +163,31 @@ function ReportReady({ report, onClose }) {
           It says only that a patient {kindLabel(report.kind)}. Send it to the drug inspector or your pharmacist, by any route you like. They submit it to the ledger, where anyone can check it's genuine.
         </p>
         <textarea readOnly className={`${inputClass} h-28 font-mono text-xs`} value={report.text} aria-label="Report text" onFocus={(e) => e.target.select()} />
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={download}>
             Save as file
           </Button>
-          <Button onClick={copy}>{copied ? "Copied" : "Copy"}</Button>
+          <Button variant="secondary" onClick={copy}>{copied ? "Copied" : "Copy"}</Button>
+          {chainId && !sent?.hash && (
+            <Button disabled={sent?.busy} onClick={sendNow}>
+              {sent?.busy ? "Sending…" : "Send it now"}
+            </Button>
+          )}
         </div>
+        {chainId && !sent && <p className="text-xs text-slate-500">Or send it straight to the ledger through MedTrace's relayer, which pays the fee. The relayer sees your internet address but nothing that says who you are; handing the report to someone else avoids even that.</p>}
+        {sent?.hash && (
+          <p className="text-sm text-teal-800">
+            Sent.{" "}
+            {txLink(chainId, sent.hash) ? (
+              <a className="underline" href={txLink(chainId, sent.hash)} target="_blank" rel="noreferrer">
+                See it on the ledger
+              </a>
+            ) : (
+              sent.hash
+            )}
+          </p>
+        )}
+        {sent?.error && <p className="text-sm text-rose-700">{sent.error}</p>}
       </div>
     </Modal>
   );
