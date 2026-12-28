@@ -6,6 +6,8 @@
 //                  ERC-2771 request, sent through MedTraceForwarder
 //   POST /report   { chainId, report }: a patient's anonymous recall report,
 //                  sent straight to Prescriptions.submitReport
+//   POST /analyse  { findings }: an AI-written briefing on the risk watch
+//                  (src/analyst.js); spends no ETH
 //
 // It can't act for anyone: the forwarder checks each request's signature,
 // nonce and deadline, and the contracts see the signer as the caller. What it
@@ -14,6 +16,7 @@
 // many a day per signer (and per internet address for reports).
 import { Contract, JsonRpcProvider, Wallet } from "ethers";
 import { bundledChains } from "./chains.js";
+import { BadInput, analyse } from "./analyst.js";
 
 const forwarderAbi = [
   "function execute((address from,address to,uint256 value,uint256 gas,uint48 deadline,bytes data,bytes signature) request) payable",
@@ -135,8 +138,8 @@ async function report(body, env, chains, ip) {
 
 async function health(env, chains) {
   const ids = Object.keys(chains).map(Number);
-  if (!env.RELAYER_KEY) return { chains: [], note: "No RELAYER_KEY set." };
-  const out = { address: new Wallet(env.RELAYER_KEY).address, chains: [], balances: {} };
+  if (!env.RELAYER_KEY) return { chains: [], analyst: Boolean(env.AI), note: "No RELAYER_KEY set." };
+  const out = { address: new Wallet(env.RELAYER_KEY).address, chains: [], balances: {}, analyst: Boolean(env.AI) };
   await Promise.all(
     ids.map(async (id) => {
       try {
@@ -161,8 +164,18 @@ export async function handle(request, env, chains = bundledChains(env)) {
   try {
     if (request.method === "GET" && pathname === "/health") return json(await health(env, chains), 200, cors);
     if (request.method !== "POST") return json({ error: "Not found." }, 404, cors);
-    if (!env.RELAYER_KEY) throw new Refusal("The relayer isn't set up.", 503);
     const body = await request.json().catch(() => null);
+    if (pathname === "/analyse") {
+      if (await overLimit(env, `analyse:${ip}`, env.DAILY_BRIEFINGS || 20)) throw new Refusal("That's today's allowance of briefings. The scores themselves still work.", 429);
+      try {
+        return json(await analyse(body, env), 200, cors);
+      } catch (e) {
+        if (e instanceof BadInput) throw new Refusal(e.message);
+        console.error(e);
+        throw new Refusal("The analyst couldn't write a briefing just now. The scores are unaffected.", 502);
+      }
+    }
+    if (!env.RELAYER_KEY) throw new Refusal("The relayer isn't set up.", 503);
     if (pathname === "/relay") return json(await relay(body, env, chains), 200, cors);
     if (pathname === "/report") return json(await report(body, env, chains, ip), 200, cors);
     return json({ error: "Not found." }, 404, cors);
