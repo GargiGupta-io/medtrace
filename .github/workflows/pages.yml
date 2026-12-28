@@ -46,6 +46,10 @@ jobs:
           INDEX_BASE: https://gargigupta-io.github.io/medtrace/
       - run: npm run build
         working-directory: frontend
+        env:
+          # The gasless relayer (relayer/). A public URL, so a repository
+          # variable, not a secret. Unset, the site just has no gasless option.
+          VITE_RELAYER_URL: ${{ vars.RELAYER_URL }}
 
       - uses: actions/upload-pages-artifact@v3
         with:
