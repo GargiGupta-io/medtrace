@@ -2,7 +2,7 @@
   "name": "medtrace",
   "version": "0.1.0",
   "private": true,
-  "description": "MedTrace: blockchain-based drug supply-chain tracking. Blockchain Technology DSE 4408, Manipal Institute of Technology.",
+  "description": "MedTrace: tracks every pack of medicine from factory to patient on a public blockchain.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
