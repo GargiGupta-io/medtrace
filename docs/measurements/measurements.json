@@ -1,0 +1,184 @@
+{
+  "measuredAt": "2027-01-02T14:03:58.318Z",
+  "how": "npm run measure: Hardhat in-process chain, contracts wired as scripts/deploy.js, the real forwarder",
+  "compiler": "solc 0.8.26, optimizer 200 runs, cancun",
+  "actions": [
+    {
+      "group": "Onboarding",
+      "action": "Register a participant",
+      "gas": 144990,
+      "calldataBytes": 260
+    },
+    {
+      "group": "Manufacturing",
+      "action": "Register a batch",
+      "gas": 468069,
+      "calldataBytes": 420
+    },
+    {
+      "group": "Manufacturing",
+      "action": "Issue pack codes (any number of packs)",
+      "gas": 177518,
+      "calldataBytes": 228
+    },
+    {
+      "group": "Custody",
+      "action": "Dispatch a consignment",
+      "gas": 312317,
+      "calldataBytes": 196
+    },
+    {
+      "group": "Custody",
+      "action": "Accept a consignment",
+      "gas": 245528,
+      "calldataBytes": 36
+    },
+    {
+      "group": "Custody",
+      "action": "Refuse a consignment",
+      "gas": 94328,
+      "calldataBytes": 132
+    },
+    {
+      "group": "Custody",
+      "action": "Cancel a consignment in transit",
+      "gas": 93460,
+      "calldataBytes": 68
+    },
+    {
+      "group": "Dispensing",
+      "action": "Dispense (no prescription)",
+      "gas": 171624,
+      "calldataBytes": 68
+    },
+    {
+      "group": "Dispensing",
+      "action": "Dispense 1 scanned pack",
+      "gas": 212101,
+      "calldataBytes": 580
+    },
+    {
+      "group": "Dispensing",
+      "action": "Dispense 5 scanned packs",
+      "gas": 313779,
+      "calldataBytes": 2244
+    },
+    {
+      "group": "Prescriptions",
+      "action": "Write a prescription",
+      "gas": 156882,
+      "calldataBytes": 196
+    },
+    {
+      "group": "Prescriptions",
+      "action": "Fill a prescription (adds the patient's report leaf)",
+      "gas": 941194,
+      "calldataBytes": 164
+    },
+    {
+      "group": "Documents",
+      "action": "Publish a document key",
+      "gas": 100533,
+      "calldataBytes": 132
+    },
+    {
+      "group": "Documents",
+      "action": "Attach an encrypted document (2 readers)",
+      "gas": 352326,
+      "calldataBytes": 804
+    },
+    {
+      "group": "Documents",
+      "action": "Share a document with 1 more reader",
+      "gas": 66395,
+      "calldataBytes": 356
+    },
+    {
+      "group": "Cold chain",
+      "action": "Set a batch's storage range",
+      "gas": 58334,
+      "calldataBytes": 100
+    },
+    {
+      "group": "Cold chain",
+      "action": "Register a data logger",
+      "gas": 98243,
+      "calldataBytes": 132
+    },
+    {
+      "group": "Cold chain",
+      "action": "Log an hour within range",
+      "gas": 64236,
+      "calldataBytes": 388
+    },
+    {
+      "group": "Cold chain",
+      "action": "Log an excursion (puts the batch on hold)",
+      "gas": 179040,
+      "calldataBytes": 388
+    },
+    {
+      "group": "Safety",
+      "action": "Place a hold",
+      "gas": 109594,
+      "calldataBytes": 132
+    },
+    {
+      "group": "Safety",
+      "action": "Recall a batch",
+      "gas": 93138,
+      "calldataBytes": 132
+    },
+    {
+      "group": "Safety",
+      "action": "Return recalled stock to the manufacturer",
+      "gas": 184468,
+      "calldataBytes": 164
+    },
+    {
+      "group": "Safety",
+      "action": "Write off recalled stock",
+      "gas": 171968,
+      "calldataBytes": 164
+    },
+    {
+      "group": "Prescriptions",
+      "action": "Submit an anonymous report (proof checked on chain)",
+      "gas": 291123,
+      "calldataBytes": 388
+    },
+    {
+      "group": "Gasless",
+      "action": "Dispense, paid by the pharmacy",
+      "gas": 137424,
+      "calldataBytes": 68
+    },
+    {
+      "group": "Gasless",
+      "action": "Dispense, relayed (paid by the relayer)",
+      "gas": 176804,
+      "calldataBytes": 516
+    }
+  ],
+  "deployments": {
+    "MedTraceForwarder": 883188,
+    "DrugRegistry": 2302440,
+    "SupplyChain": 3273960,
+    "InventoryManager": 3412864,
+    "PoseidonT3": 3614580,
+    "RecallReportVerifier": 406910,
+    "Prescriptions": 2598641,
+    "DocumentVault": 1291450,
+    "ColdChain": 1806910
+  },
+  "deploymentTotal": 19590943,
+  "gaslessOverhead": 39380,
+  "proof": {
+    "runs": 10,
+    "medianMs": 318,
+    "minMs": 304,
+    "maxMs": 665,
+    "note": "snarkjs groth16.fullProve in Node, witness + proof; the browser runs the same WebAssembly",
+    "machine": "Apple M5, 10 cores"
+  }
+}
