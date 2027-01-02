@@ -1,0 +1,444 @@
+{
+  "measuredAt": "2027-01-02T14:03:58.512Z",
+  "chains": {
+    "sepolia": {
+      "name": "Ethereum Sepolia",
+      "chainId": 11155111,
+      "transactions": 33,
+      "testnetGasPriceGwei": "0.000782142",
+      "testnetFeesPaidEth": "0.000936253427949377",
+      "blockIntervalSeconds": 13.55,
+      "indexBytes": 29909,
+      "actions": {
+        "deploy": {
+          "count": 1,
+          "medianGas": 16061454,
+          "medianFeeEth": "0.000014762548153566",
+          "medianL1FeeEth": "0.0"
+        },
+        "setSupplyChain": {
+          "count": 1,
+          "medianGas": 129804,
+          "medianFeeEth": "0.000000108557940888",
+          "medianL1FeeEth": "0.0"
+        },
+        "setInventoryManager": {
+          "count": 3,
+          "medianGas": 133390,
+          "medianFeeEth": "0.00000026622309675",
+          "medianL1FeeEth": "0.0"
+        },
+        "setPrescriptions": {
+          "count": 1,
+          "medianGas": 133448,
+          "medianFeeEth": "0.000000109554002152",
+          "medianL1FeeEth": "0.0"
+        },
+        "setColdChain": {
+          "count": 1,
+          "medianGas": 133482,
+          "medianFeeEth": "0.000000111378181692",
+          "medianL1FeeEth": "0.0"
+        },
+        "registerParticipant": {
+          "count": 5,
+          "medianGas": 579353,
+          "medianFeeEth": "0.00000114911999866",
+          "medianL1FeeEth": "0.0"
+        },
+        "registerBatch": {
+          "count": 3,
+          "medianGas": 2163796,
+          "medianFeeEth": "0.000001444474957656",
+          "medianL1FeeEth": "0.0"
+        },
+        "transferCustody": {
+          "count": 5,
+          "medianGas": 1203579,
+          "medianFeeEth": "0.000000867932291601",
+          "medianL1FeeEth": "0.0"
+        },
+        "acceptConsignment": {
+          "count": 4,
+          "medianGas": 876181,
+          "medianFeeEth": "0.000000626808995868",
+          "medianL1FeeEth": "0.0"
+        },
+        "dispenseDrug": {
+          "count": 1,
+          "medianGas": 613224,
+          "medianFeeEth": "0.00000046237396212",
+          "medianL1FeeEth": "0.0"
+        },
+        "setRange": {
+          "count": 1,
+          "medianGas": 140754,
+          "medianFeeEth": "0.000000096237310158",
+          "medianL1FeeEth": "0.0"
+        },
+        "registerSensor": {
+          "count": 1,
+          "medianGas": 356775,
+          "medianFeeEth": "0.000000240618692925",
+          "medianL1FeeEth": "0.0"
+        },
+        "submitReading": {
+          "count": 5,
+          "medianGas": 73036,
+          "medianFeeEth": "0.000007355289311552",
+          "medianL1FeeEth": "0.0"
+        },
+        "flagRecall": {
+          "count": 1,
+          "medianGas": 264560,
+          "medianFeeEth": "0.00000016829825664",
+          "medianL1FeeEth": "0.0"
+        }
+      }
+    },
+    "baseSepolia": {
+      "name": "Base Sepolia (layer 2)",
+      "chainId": 84532,
+      "transactions": 33,
+      "testnetGasPriceGwei": "0.006",
+      "testnetFeesPaidEth": "0.000049751259608814",
+      "blockIntervalSeconds": 0.2,
+      "indexBytes": 29816,
+      "actions": {
+        "deploy": {
+          "count": 1,
+          "medianGas": 2302428,
+          "medianFeeEth": "0.000013814805442662",
+          "medianL1FeeEth": "0.000000000237442662"
+        },
+        "setSupplyChain": {
+          "count": 1,
+          "medianGas": 47784,
+          "medianFeeEth": "0.0000002867080886",
+          "medianL1FeeEth": "0.0000000000040886"
+        },
+        "setInventoryManager": {
+          "count": 3,
+          "medianGas": 50970,
+          "medianFeeEth": "0.0000003058240886",
+          "medianL1FeeEth": "0.0000000000040886"
+        },
+        "setPrescriptions": {
+          "count": 1,
+          "medianGas": 51028,
+          "medianFeeEth": "0.000000306172409653",
+          "medianL1FeeEth": "0.000000000004409653"
+        },
+        "setColdChain": {
+          "count": 1,
+          "medianGas": 51062,
+          "medianFeeEth": "0.000000306376409653",
+          "medianL1FeeEth": "0.000000000004409653"
+        },
+        "registerParticipant": {
+          "count": 5,
+          "medianGas": 145253,
+          "medianFeeEth": "0.00000087152511735",
+          "medianL1FeeEth": "0.000000000007083473"
+        },
+        "registerBatch": {
+          "count": 3,
+          "medianGas": 489716,
+          "medianFeeEth": "0.000002938303900093",
+          "medianL1FeeEth": "0.000000000007900093"
+        },
+        "transferCustody": {
+          "count": 5,
+          "medianGas": 314279,
+          "medianFeeEth": "0.000001885678855023",
+          "medianL1FeeEth": "0.000000000005082477"
+        },
+        "acceptConsignment": {
+          "count": 4,
+          "medianGas": 247385,
+          "medianFeeEth": "0.000001484313866976",
+          "medianL1FeeEth": "0.000000000004021348"
+        },
+        "dispenseDrug": {
+          "count": 1,
+          "medianGas": 171624,
+          "medianFeeEth": "0.000001029748021348",
+          "medianL1FeeEth": "0.000000000004021348"
+        },
+        "setRange": {
+          "count": 1,
+          "medianGas": 58334,
+          "medianFeeEth": "0.000000350007866976",
+          "medianL1FeeEth": "0.000000000003866976"
+        },
+        "registerSensor": {
+          "count": 1,
+          "medianGas": 98315,
+          "medianFeeEth": "0.000000589894402162",
+          "medianL1FeeEth": "0.000000000004402162"
+        },
+        "submitReading": {
+          "count": 5,
+          "medianGas": 64236,
+          "medianFeeEth": "0.000000385423539846",
+          "medianL1FeeEth": "0.000000000007572193"
+        },
+        "flagRecall": {
+          "count": 1,
+          "medianGas": 94020,
+          "medianFeeEth": "0.000000564124745014",
+          "medianL1FeeEth": "0.000000000004745014"
+        }
+      }
+    }
+  },
+  "mainnetCosts": {
+    "ethUsd": 1522.67,
+    "ethereumGasPriceGwei": "0.290378621",
+    "baseGasPriceGwei": "0.006",
+    "note": "Base's data fee uses the oracle's upper bound, so Base figures err high",
+    "actions": [
+      {
+        "group": "Onboarding",
+        "action": "Register a participant",
+        "gas": 144990,
+        "calldataBytes": 260,
+        "ethereumUsd": 0.06411,
+        "baseUsd": 0.00134,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Manufacturing",
+        "action": "Register a batch",
+        "gas": 468069,
+        "calldataBytes": 420,
+        "ethereumUsd": 0.20696,
+        "baseUsd": 0.0043,
+        "baseL1ShareUsd": 0.00002
+      },
+      {
+        "group": "Manufacturing",
+        "action": "Issue pack codes (any number of packs)",
+        "gas": 177518,
+        "calldataBytes": 228,
+        "ethereumUsd": 0.07849,
+        "baseUsd": 0.00163,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Custody",
+        "action": "Dispatch a consignment",
+        "gas": 312317,
+        "calldataBytes": 196,
+        "ethereumUsd": 0.13809,
+        "baseUsd": 0.00286,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Custody",
+        "action": "Accept a consignment",
+        "gas": 245528,
+        "calldataBytes": 36,
+        "ethereumUsd": 0.10856,
+        "baseUsd": 0.00225,
+        "baseL1ShareUsd": 0
+      },
+      {
+        "group": "Custody",
+        "action": "Refuse a consignment",
+        "gas": 94328,
+        "calldataBytes": 132,
+        "ethereumUsd": 0.04171,
+        "baseUsd": 0.00087,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Custody",
+        "action": "Cancel a consignment in transit",
+        "gas": 93460,
+        "calldataBytes": 68,
+        "ethereumUsd": 0.04132,
+        "baseUsd": 0.00086,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Dispensing",
+        "action": "Dispense (no prescription)",
+        "gas": 171624,
+        "calldataBytes": 68,
+        "ethereumUsd": 0.07588,
+        "baseUsd": 0.00157,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Dispensing",
+        "action": "Dispense 1 scanned pack",
+        "gas": 212101,
+        "calldataBytes": 580,
+        "ethereumUsd": 0.09378,
+        "baseUsd": 0.00196,
+        "baseL1ShareUsd": 0.00002
+      },
+      {
+        "group": "Dispensing",
+        "action": "Dispense 5 scanned packs",
+        "gas": 313779,
+        "calldataBytes": 2244,
+        "ethereumUsd": 0.13874,
+        "baseUsd": 0.00295,
+        "baseL1ShareUsd": 0.00008
+      },
+      {
+        "group": "Prescriptions",
+        "action": "Write a prescription",
+        "gas": 156882,
+        "calldataBytes": 196,
+        "ethereumUsd": 0.06937,
+        "baseUsd": 0.00144,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Prescriptions",
+        "action": "Fill a prescription (adds the patient's report leaf)",
+        "gas": 941194,
+        "calldataBytes": 164,
+        "ethereumUsd": 0.41615,
+        "baseUsd": 0.00861,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Documents",
+        "action": "Publish a document key",
+        "gas": 100533,
+        "calldataBytes": 132,
+        "ethereumUsd": 0.04445,
+        "baseUsd": 0.00093,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Documents",
+        "action": "Attach an encrypted document (2 readers)",
+        "gas": 352326,
+        "calldataBytes": 804,
+        "ethereumUsd": 0.15578,
+        "baseUsd": 0.00325,
+        "baseL1ShareUsd": 0.00003
+      },
+      {
+        "group": "Documents",
+        "action": "Share a document with 1 more reader",
+        "gas": 66395,
+        "calldataBytes": 356,
+        "ethereumUsd": 0.02936,
+        "baseUsd": 0.00062,
+        "baseL1ShareUsd": 0.00002
+      },
+      {
+        "group": "Cold chain",
+        "action": "Set a batch's storage range",
+        "gas": 58334,
+        "calldataBytes": 100,
+        "ethereumUsd": 0.02579,
+        "baseUsd": 0.00054,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Cold chain",
+        "action": "Register a data logger",
+        "gas": 98243,
+        "calldataBytes": 132,
+        "ethereumUsd": 0.04344,
+        "baseUsd": 0.00091,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Cold chain",
+        "action": "Log an hour within range",
+        "gas": 64236,
+        "calldataBytes": 388,
+        "ethereumUsd": 0.0284,
+        "baseUsd": 0.0006,
+        "baseL1ShareUsd": 0.00002
+      },
+      {
+        "group": "Cold chain",
+        "action": "Log an excursion (puts the batch on hold)",
+        "gas": 179040,
+        "calldataBytes": 388,
+        "ethereumUsd": 0.07916,
+        "baseUsd": 0.00165,
+        "baseL1ShareUsd": 0.00002
+      },
+      {
+        "group": "Safety",
+        "action": "Place a hold",
+        "gas": 109594,
+        "calldataBytes": 132,
+        "ethereumUsd": 0.04846,
+        "baseUsd": 0.00101,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Safety",
+        "action": "Recall a batch",
+        "gas": 93138,
+        "calldataBytes": 132,
+        "ethereumUsd": 0.04118,
+        "baseUsd": 0.00086,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Safety",
+        "action": "Return recalled stock to the manufacturer",
+        "gas": 184468,
+        "calldataBytes": 164,
+        "ethereumUsd": 0.08156,
+        "baseUsd": 0.00169,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Safety",
+        "action": "Write off recalled stock",
+        "gas": 171968,
+        "calldataBytes": 164,
+        "ethereumUsd": 0.07604,
+        "baseUsd": 0.00158,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Prescriptions",
+        "action": "Submit an anonymous report (proof checked on chain)",
+        "gas": 291123,
+        "calldataBytes": 388,
+        "ethereumUsd": 0.12872,
+        "baseUsd": 0.00268,
+        "baseL1ShareUsd": 0.00002
+      },
+      {
+        "group": "Gasless",
+        "action": "Dispense, paid by the pharmacy",
+        "gas": 137424,
+        "calldataBytes": 68,
+        "ethereumUsd": 0.06076,
+        "baseUsd": 0.00126,
+        "baseL1ShareUsd": 0.00001
+      },
+      {
+        "group": "Gasless",
+        "action": "Dispense, relayed (paid by the relayer)",
+        "gas": 176804,
+        "calldataBytes": 516,
+        "ethereumUsd": 0.07817,
+        "baseUsd": 0.00164,
+        "baseL1ShareUsd": 0.00002
+      }
+    ]
+  },
+  "site": {
+    "htmlMs": 305,
+    "appBytesUncompressed": 938182,
+    "assets": 2,
+    "indexFetchMs": 11,
+    "relayerHealthMedianMs": 222
+  }
+}
