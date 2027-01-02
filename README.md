@@ -222,6 +222,70 @@ without a wallet. `scripts/seed.js` lists which account plays which role.
 
 ---
 
+## Measured results
+
+Measured on 2 Jan 2027 with `npm run measure` and `npm run measure:live`.
+The raw figures are in [`docs/measurements/`](docs/measurements/).
+
+**What each action costs.** The gas figures come from one realistic run
+through every action, on the real contracts wired as they are in production.
+Each action is measured on its second occurrence, because the first of
+anything writes fresh storage and costs more. Dollar figures price that gas
+at the day's mainnet rates: ETH at $1,523, Ethereum gas at 0.29 gwei, and
+Base gas at 0.006 gwei. The Base figures include Base's fee for posting the
+transaction to Ethereum.
+
+| Action | Gas | Ethereum | Base (layer 2) |
+|---|---:|---:|---:|
+| Register a participant | 145,000 | $0.064 | $0.0013 |
+| Register a batch | 468,000 | $0.207 | $0.0043 |
+| Issue codes for every pack of a batch | 178,000 | $0.078 | $0.0016 |
+| Dispatch a consignment | 312,000 | $0.138 | $0.0029 |
+| Accept a consignment | 246,000 | $0.109 | $0.0022 |
+| Dispense | 172,000 | $0.076 | $0.0016 |
+| Dispense 5 scanned packs | 314,000 | $0.139 | $0.0029 |
+| Write a prescription | 157,000 | $0.069 | $0.0014 |
+| Fill a prescription | 941,000 | $0.416 | $0.0086 |
+| Submit an anonymous report (proof checked on chain) | 291,000 | $0.129 | $0.0027 |
+| Attach an encrypted document for 2 readers | 352,000 | $0.156 | $0.0032 |
+| Log an hour of temperatures | 64,000 | $0.028 | $0.0006 |
+| Log an excursion, which holds the batch | 179,000 | $0.079 | $0.0016 |
+| Recall a batch | 93,000 | $0.041 | $0.0009 |
+| Deploy all nine contracts | 19,591,000 | $8.66 | $0.18 |
+
+- **Base is 47 to 48 times cheaper** for every action. A prescription fill
+  costs under a cent there, which makes per-pack tracking affordable for a
+  real pharmacy.
+- **Ethereum's next upgrade makes storage much dearer, and Sepolia already
+  shows it.** Sepolia has run Glamsterdam since October 2026, and EIP-8037
+  in that upgrade raises a new storage slot from 20,000 to 98,000 gas. The
+  demo's transactions there used:
+  - 2.4 to 4.4 times the gas they used on Base for every call that records
+    something new, such as a batch, a consignment or a participant;
+  - 1.14 times for an hour of temperature logging, which writes little new
+    storage;
+  - 7 times to deploy the registry.
+
+  Base's advantage will widen once mainnet follows.
+- **Prescription fills are the most expensive action.** 16 Poseidon hashes
+  insert the patient's leaf into the report tree, about 0.5M of the 0.94M gas.
+- **A gasless call costs 39,380 gas more than a direct one**, 29% extra on a
+  dispense, for the forwarder's signature and nonce checks. The relayer pays
+  it, not the user.
+
+**Speed.**
+
+| What | Measured |
+|---|---|
+| Generate a report's zero-knowledge proof | 0.32 s median over 10 runs (0.30–0.67 s), Apple M5, snarkjs in Node |
+| Block interval, Ethereum Sepolia | 13.5 s (last 1,000 blocks) |
+| Block interval, Base Sepolia | 0.2 s (last 1,000 blocks) |
+| Write confirmed on a Sepolia-like chain (Caliper, v1) | 6–9 s, 2,750 of 2,750 succeeded |
+| Load the event index (30 KB per chain) | 0.3 s |
+| Relayer `/health` | 0.2 s median over 5 calls |
+| AI risk briefing (28 Dec 2026) | about 5 s each, 5 of 5 succeeded |
+| App download | 940 KB of JavaScript and CSS before compression |
+
 ## Testing and quality
 
 - **Tests:**
