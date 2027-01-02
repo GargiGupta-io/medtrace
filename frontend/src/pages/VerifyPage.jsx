@@ -12,7 +12,7 @@ import { ColdChainSummary } from "../components/coldchain.jsx";
 
 // Anyone can check a medicine here: no wallet, no account. A batch that a
 // licensed manufacturer never registered has no on-chain identity, so it
-// fails this check. That is outcome 4 of the synopsis.
+// fails this check.
 export default function VerifyPage({ batchId, pack }) {
   const [input, setInput] = useState(batchId ?? "");
   const [result, setResult] = useState(null);
