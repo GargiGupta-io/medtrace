@@ -23,7 +23,9 @@
     "seed:sepolia": "hardhat --config hardhat.config.js run scripts/seed-sepolia.js --network sepolia",
     "seed:base-sepolia": "hardhat --config hardhat.config.js run scripts/seed-sepolia.js --network baseSepolia",
     "upload:cert": "node scripts/upload-certificate.js",
-    "build:zk": "node scripts/build-zk.mjs"
+    "build:zk": "node scripts/build-zk.mjs",
+    "measure": "hardhat --config hardhat.config.js run scripts/measure.js",
+    "measure:live": "node scripts/measure-live.mjs"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",
