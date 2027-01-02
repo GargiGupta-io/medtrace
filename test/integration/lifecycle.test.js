@@ -3,7 +3,7 @@
 // contracts meet for the first time, so it catches behaviour mismatches the
 // per-contract unit tests (which use mocks) cannot.
 //
-// Each test maps to a measurable outcome in synopsis section 10.3.
+// Each test checks one of the project's four measurable outcomes.
 // It skips itself until all three contracts exist.
 
 const { expect } = require("chai");
